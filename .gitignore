@@ -1,0 +1,11 @@
+# Repositório Townly_Up.app — só a app (pasta smartfundao) e os ficheiros da raiz.
+# A web tem repositório próprio (Townly_Up.web).
+web/
+
+# Cópias, capturas e ficheiros de trabalho (ficam só no Mac)
+Claude outputs/
+_capturas_temp/
+_obsoleto/
+_backup_v3/
+*.zip
+.DS_Store
