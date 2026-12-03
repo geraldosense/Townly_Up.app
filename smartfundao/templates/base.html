@@ -5,6 +5,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b2a5b">
+  {% if request.path != '/' %}
+  <script>
+    // No computador o site serve só para divulgar a app: qualquer outra página volta à apresentação.
+    // No telemóvel e na app instalada fica tudo igual.
+    (function () {
+      var app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      if (!app && window.matchMedia('(min-width: 992px)').matches) location.replace('/');
+    })();
+  </script>
+  {% endif %}
   <script>
     // Tema (claro por omissão; escuro só se escolhido no menu) — aplicado antes de desenhar a página.
     window.tuApplyPrefs = function () {

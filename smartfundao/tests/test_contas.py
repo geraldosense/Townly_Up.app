@@ -84,7 +84,7 @@ def test_site_vazio_so_mostra_conteudo_dos_utilizadores(client):
     create_incident(client)
     client.post("/logout")
     assert "TU-20" in client.get("/api/v1/map").get_data(as_text=True)
-    assert 'Não basta ver.<br>É preciso comunicar.' in client.get("/").get_data(as_text=True)
+    assert 'Viu um problema?' in client.get("/").get_data(as_text=True)   # topo de apresentação
 
 
 def test_paginas_da_comunidade_e_rodape(client):

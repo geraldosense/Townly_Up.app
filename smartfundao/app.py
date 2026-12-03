@@ -19,6 +19,7 @@ from werkzeug.exceptions import HTTPException
 
 import community as cm
 import geo
+import firebase_auth
 import google_auth
 import mailer
 import reference
@@ -43,26 +44,30 @@ PARISHES_URL = (
 
 
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    # Na Vercel (alojamento «serverless») só a pasta /tmp pode ser escrita: os ficheiros temporários vão para lá.
+    # As fotografias e os dados ficam sempre na base de dados (PostgreSQL / Neon), por isso nada se perde.
+    serverless = bool(os.environ.get("VERCEL"))
+    app = Flask(__name__, instance_relative_config=True,
+                instance_path=os.path.join("/tmp", "townlyup") if serverless else None)
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-apenas-para-desenvolvimento"),
         # PostgreSQL: DATABASE_URL=postgresql://utilizador@localhost:5432/townlyup
         # Sem DATABASE_URL usa-se SQLite em instance/townlyup.db (alternativa local).
-        DATABASE_URL=os.environ.get("DATABASE_URL"),
+        DATABASE_URL=os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL"),
         DATABASE=os.path.join(app.instance_path, "townlyup.db"),
-        UPLOAD_FOLDER=os.path.join(app.root_path, "uploads"),
+        UPLOAD_FOLDER=os.path.join(app.instance_path if serverless else app.root_path, "uploads"),
         MAX_IMAGE_BYTES=5 * 1024 * 1024,        # 5 MB por imagem
         MAX_AVATAR_BYTES=18 * 1024 * 1024,      # fotografia de perfil: qualquer imagem até 18 MB (fica 320×320)
         MAX_CONTENT_LENGTH=20 * 1024 * 1024,    # 20 MB por pedido
         CSRF_ENABLED=True,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1",
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1" or serverless,
         TEMPLATES_AUTO_RELOAD=os.environ.get("TEMPLATES_AUTO_RELOAD") == "1" or None,
     )
     if test_config:
         app.config.update(test_config)
-    if os.environ.get("TRUST_PROXY") == "1":
+    if os.environ.get("TRUST_PROXY") == "1" or serverless:
         # Atrás do proxy HTTPS do alojamento: confiar nos cabeçalhos X-Forwarded-* (https, IP real).
         from werkzeug.middleware.proxy_fix import ProxyFix
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -94,8 +99,30 @@ def create_app(test_config=None):
     # Aplica as migrações em falta e os dados de referência ao arrancar (idempotente).
     with app.app_context():
         init_db()
+        if serverless:                       # na Vercel não há start.sh: cria aqui a conta principal (se faltar)
+            try:
+                create_admin_from_env(get_db())
+            except ValueError as exc:
+                app.logger.warning("ADMIN_PASSWORD: %s", exc)
     ensure_parishes_in_background(app)
     return app
+
+
+def create_admin_from_env(db):
+    """Cria a 1.ª conta da Câmara a partir de ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME, se ainda não existir.
+    Devolve uma frase com o que aconteceu."""
+    email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    if not email or not password:
+        return "ADMIN_EMAIL/ADMIN_PASSWORD não definidos — nenhuma conta criada."
+    problem = sv.password_problem(password)
+    if problem:
+        raise ValueError(problem)
+    if db.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+        return f"A conta {email} já existe."
+    sv.create_user(db, os.environ.get("ADMIN_NAME", "Townly Up"), email,
+                   hash_password(password), role="admin", organization_id=sv.organization_by(db, "camara")["id"])
+    return f"Conta da Câmara {email} criada."
 
 
 def report_center(user):
@@ -163,6 +190,7 @@ def register_template_helpers(app):
             "contact_email": os.environ.get("CONTACT_EMAIL", "").strip(),
             "app_version": "1.0",
             # Ligações das lojas (quando a app for publicada); sem elas aparece «Brevemente».
+            "firebase_config": firebase_auth.web_config(),
             "app_store_url": os.environ.get("APP_STORE_URL", "").strip(),
             "play_store_url": os.environ.get("PLAY_STORE_URL", "").strip(),
             "current_year": datetime.now(timezone.utc).year,
@@ -225,7 +253,29 @@ def register_routes(app):
             "resolved": counts[sv.RESOLVIDA],
             "people": db.execute("SELECT COUNT(*) FROM users WHERE role = 'citizen'").fetchone()[0],
         }
-        return render_template("index.html", stats=stats)
+        # Página de apresentação: números reais (nada inventado).
+        marks = ",".join("?" * len(sv.ACTIVE_STATUSES))
+        live_rows = db.execute(
+            f"""SELECT municipality, COUNT(*) FROM incidents
+                 WHERE deleted_at IS NULL AND status IN ({marks}) GROUP BY municipality ORDER BY COUNT(*) DESC""",
+            sv.ACTIVE_STATUSES).fetchall()
+        def _in(m):                                   # «no Fundão», «na Covilhã», «em Lisboa»
+            art = sv.camara_name(m).replace("Câmara Municipal ", "").split(" ")[0]
+            return {"do": "no", "da": "na", "dos": "nos", "das": "nas"}.get(art, "em") + " " + m
+        live = [(_in(r[0]), r[1]) for r in live_rows if r[1]] or [(_in("Fundão"), 0)]
+        rating = db.execute("SELECT AVG(stars), COUNT(*) FROM resolution_ratings").fetchone()
+        top = db.execute(
+            """SELECT u.name FROM points_log p JOIN users u ON u.id = p.user_id
+                WHERE u.role = 'citizen' AND u.deleted_at IS NULL AND u.active = TRUE
+                GROUP BY u.id, u.name ORDER BY SUM(p.points) DESC LIMIT 4""").fetchall()
+        initials = ["".join(w[0] for w in (r[0] or "?").split()[:2] if w).upper() for r in top]
+        landing = {
+            "live": live,
+            "rating": round(float(rating[0]), 1) if rating[1] else None,
+            "ratings": rating[1],
+            "initials": initials,
+        }
+        return render_template("index.html", stats=stats, landing=landing)
 
     # ------------------------------------------------------------ Comunidade e informação
     @app.get("/freguesias")
@@ -347,6 +397,9 @@ def register_routes(app):
     def google_login():
         if g.user:
             return redirect(home_for(g.user))
+        if not google_auth.configured() and firebase_auth.configured():
+            flash("Para entrar com o Google, ative o JavaScript neste navegador e tente outra vez.", "info")
+            return redirect(url_for("login"))
         if not google_auth.configured():
             flash("O início de sessão com o Google ainda não está configurado neste servidor. Entre com email e palavra-passe.", "info")
             return redirect(url_for("login"))
@@ -384,6 +437,32 @@ def register_routes(app):
             return redirect(url_for("settings") + "#concelho")
         flash(f"Sessão iniciada. Olá, {user['name']}!", "success")
         return redirect(pending.get("next") or home_for(user))
+
+    @app.post("/entrar/google/firebase")
+    def firebase_login():
+        """Recebe o ID token do Firebase (enviado pelo navegador) e inicia a sessão do munícipe."""
+        if not firebase_auth.configured():
+            return jsonify({"error": "O início de sessão com o Google ainda não está configurado neste servidor."}), 400
+        if g.user:
+            return jsonify({"redirect": home_for(g.user)})
+        token = (request.get_json(silent=True) or {}).get("idToken") or ""
+        if not isinstance(token, str) or not (20 < len(token) < 8000):
+            return jsonify({"error": "O pedido ao Google expirou. Tente outra vez."}), 400
+        db = get_db()
+        try:
+            info = firebase_auth.user_info(firebase_auth.lookup(token, _ssl_context()))
+            user, created = google_auth.find_or_create_user(db, info, sv.utcnow(), sv.create_user)
+        except google_auth.GoogleError as exc:
+            return jsonify({"error": str(exc)}), 400
+        with db:
+            db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (sv.utcnow(), user["id"]))
+        login_user(user)
+        if created:   # conta nova: falta confirmar o concelho e a freguesia
+            flash(f"Conta criada com o Google. Bem-vindo, {user['name'].split()[0]}! Confirme o seu concelho.", "success")
+            return jsonify({"redirect": url_for("settings") + "#concelho"})
+        flash(f"Sessão iniciada. Olá, {user['name']}!", "success")
+        target = request.args.get("next")
+        return jsonify({"redirect": target if is_safe_next(target) else home_for(user)})
 
     @app.post("/logout")
     @login_required
@@ -1238,22 +1317,11 @@ def register_cli(app):
     @app.cli.command("ensure-admin")
     def ensure_admin():
         """Cria a 1.ª conta da Câmara a partir de ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME (se ainda não existir)."""
-        email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
-        password = os.environ.get("ADMIN_PASSWORD", "")
-        if not email or not password:
-            click.echo("ADMIN_EMAIL/ADMIN_PASSWORD não definidos — nenhuma conta criada.")
-            return
-        problem = sv.password_problem(password)
-        if problem:
-            raise click.ClickException(f"ADMIN_PASSWORD: {problem}")
         init_db()
-        db = get_db()
-        if db.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
-            click.echo(f"A conta {email} já existe.")
-            return
-        sv.create_user(db, os.environ.get("ADMIN_NAME", "Townly Up"), email,
-                       hash_password(password), role="admin", organization_id=sv.organization_by(db, "camara")["id"])
-        click.echo(f"Conta da Câmara {email} criada.")
+        try:
+            click.echo(create_admin_from_env(get_db()))
+        except ValueError as exc:
+            raise click.ClickException(f"ADMIN_PASSWORD: {exc}")
 
 
 USER_DATA_TABLES = ("notifications", "points_log", "confirmations", "status_history", "incident_images", "resolution_ratings",

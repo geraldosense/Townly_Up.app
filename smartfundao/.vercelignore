@@ -1,0 +1,12 @@
+# Não vai para a Vercel (só serve no computador / nos testes)
+tests/
+instance/
+uploads/
+docs/
+.venv/
+__pycache__/
+*.command
+*.log
+.env
+start.sh
+render.yaml

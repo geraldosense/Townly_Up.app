@@ -368,19 +368,30 @@ A experiência no telemóvel deve também ser confirmada à mão (`telemovel.com
 
 ## Pôr online
 
-**Render + Neon (gratuito)**
+**Vercel + Neon (gratuito)** — cada envio para o GitHub publica sozinho uma nova versão.
 
-1. **[Neon](https://neon.com)**: criar o projeto (região Frankfurt) e copiar o *connection string*.
-2. **GitHub**: enviar o código para `github.com/geraldosense/Townly_Up`.
-3. **[Render](https://render.com)**: *New → Blueprint* → escolher o repositório. O `render.yaml` (na raiz do repositório,
-   com `rootDir: smartfundao`) cria o serviço; colar o endereço do Neon em `DATABASE_URL`, definir `ADMIN_EMAIL`,
-   `ADMIN_PASSWORD` e `PUBLIC_URL`. O `start.sh` aplica as migrações, cria a conta principal e arranca o `gunicorn`.
-   O Render confirma que a app está viva em `/saude`.
-4. **Telemóveis**: abrir o endereço público e escolher **Instalar a app** (Android) ou **Partilhar › Adicionar ao ecrã principal** (iPhone).
-5. **Google** (opcional): juntar `https://<endereço>/entrar/google/retorno` aos URIs de redirecionamento e definir as duas chaves.
+1. **[Vercel](https://vercel.com)**: *Add New › Project* → importar `geraldosense/Townly_Up` →
+   em **Root Directory** escolher `smartfundao` → *Deploy*. A Vercel usa o `vercel.json` e o `api/index.py`.
+2. **Base de dados**: no projeto, separador **Storage › Neon (Postgres) › Create** e ligar ao projeto.
+   A Vercel cria sozinha a variável `DATABASE_URL`.
+3. **Settings › Environment Variables**: `SECRET_KEY` (texto aleatório e comprido), `ADMIN_EMAIL` e `ADMIN_PASSWORD`
+   (a conta principal é criada no 1.º arranque). Depois, *Deployments › Redeploy*.
+4. **A cada alteração**: enviar para o GitHub (`enviar_github.command`). A Vercel publica a nova versão em ~1 minuto;
+   cada envio fica também com um link próprio em *Deployments*, para comparar versões.
+5. **Telemóveis**: abrir o endereço `….vercel.app` e escolher **Instalar a app** (Android) ou
+   **Partilhar › Adicionar ao ecrã principal** (iPhone).
+6. **Entrar com o Google** (opcional): no Firebase, *Authentication › Definições › Domínios autorizados* → juntar o
+   domínio `….vercel.app`; na Vercel, definir `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` e `FIREBASE_PROJECT_ID`.
 
-No plano gratuito o site adormece após 15 minutos sem visitas. As fotografias ficam na base de dados,
-porque o disco do Render apaga-se ao reiniciar.
+As fotografias e todos os dados ficam na base de dados (o disco da Vercel não guarda nada).
+Pedidos até 4,5 MB (as fotografias são reduzidas no telemóvel antes de enviar).
+
+<details><summary>Alternativa: Render + Neon</summary>
+
+O `render.yaml` (na raiz do repositório, com `rootDir: smartfundao`) cria o serviço no Render (*New → Blueprint*);
+colar o endereço do Neon em `DATABASE_URL` e definir `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `PUBLIC_URL`.
+No plano gratuito o site adormece após 15 minutos sem visitas.
+</details>
 
 **Escala** (PostgreSQL 16, 10 000 munícipes, 2 000 ocorrências): criar uma ocorrência ≈ 9 ms · mapa ≈ 130 ms ·
 painel ≈ 100 ms · alertas ≈ 4 ms.

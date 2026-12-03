@@ -67,3 +67,65 @@ def test_recusa_estado_errado_email_nao_verificado_e_contas_de_entidade(client, 
     fake = setup(monkeypatch, email="camara@teste.pt", sub="g-camara")
     html = client.get(go(client, fake).headers["Location"]).get_data(as_text=True)
     assert "conta de entidade" in html
+
+
+# ------------------------------------------------------------------ Firebase
+import firebase_auth  # noqa: E402
+
+
+def fb_setup(monkeypatch, user=None, email="fb@gmail.com", raw="g-fb"):
+    monkeypatch.setenv("FIREBASE_API_KEY", "AIzaTeste")
+    monkeypatch.setenv("FIREBASE_AUTH_DOMAIN", "townly-up.firebaseapp.com")
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", "townly-up")
+    data = user or {"localId": "fb-1", "email": email, "emailVerified": True, "displayName": "Pessoa Firebase",
+                    "providerUserInfo": [{"providerId": "google.com", "rawId": raw, "email": email}]}
+    seen = {}
+    def fake_lookup(token, ssl_context=None):
+        seen["token"] = token
+        return data
+    monkeypatch.setattr(firebase_auth, "lookup", fake_lookup)
+    return seen
+
+
+def fb_post(client, token="t" * 40):
+    with client.session_transaction() as s:
+        csrf = s.get("csrf_token")
+    return client.post("/entrar/google/firebase", json={"idToken": token}, headers={"X-CSRF-Token": csrf or ""})
+
+
+def test_firebase_botao_cria_conta_e_entra(client, app, monkeypatch):
+    seen = fb_setup(monkeypatch)
+    html = client.get("/login").get_data(as_text=True)
+    assert "data-firebase-google" in html and "firebase_login.js" in html and "townly-up.firebaseapp.com" in html
+    resp = fb_post(client)
+    assert resp.status_code == 200 and resp.get_json()["redirect"].endswith("/definicoes#concelho")
+    assert seen["token"] == "t" * 40                                 # o token foi confirmado na Google
+    with app.app_context():
+        u = get_db().execute("SELECT * FROM users WHERE email = 'fb@gmail.com'").fetchone()
+        assert u["role"] == "citizen"
+        assert get_db().execute("SELECT subject FROM user_identities WHERE user_id = ?", (u["id"],)).fetchone()[0] == "g-fb"
+    assert client.get("/citizen").status_code == 200
+
+
+def test_firebase_recusa_email_por_confirmar_outros_metodos_e_entidades(client, monkeypatch):
+    fb_setup(monkeypatch)
+    fb_setup(monkeypatch, user={"email": "x@gmail.com", "emailVerified": False,
+                                "providerUserInfo": [{"providerId": "google.com", "rawId": "g-x"}]})
+    r = fb_post(client)
+    assert r.status_code == 400 and "email confirmado" in r.get_json()["error"]
+    fb_setup(monkeypatch, user={"email": "y@gmail.com", "emailVerified": True,
+                                "providerUserInfo": [{"providerId": "password", "rawId": "y@gmail.com"}]})
+    assert fb_post(client).status_code == 400
+    fb_setup(monkeypatch, email="camara@teste.pt", raw="g-camara")
+    r = fb_post(client)
+    assert r.status_code == 400 and "conta de entidade" in r.get_json()["error"]
+    assert client.get("/citizen").status_code in (302, 401, 403)
+
+
+def test_firebase_token_invalido_nao_entra(client, monkeypatch):
+    fb_setup(monkeypatch)
+    def bad(token, ssl_context=None):
+        raise firebase_auth.GoogleError("O pedido ao Google expirou. Tente outra vez.")
+    monkeypatch.setattr(firebase_auth, "lookup", bad)
+    r = fb_post(client)
+    assert r.status_code == 400 and client.get("/citizen").status_code in (302, 401, 403)

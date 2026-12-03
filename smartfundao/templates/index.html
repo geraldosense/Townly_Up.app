@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Início{% endblock %}
-{% block main_class %}pb-5{% endblock %}
+{% block main_class %}pb-5 pt-0{% endblock %}
+{% block body_class %}tu-page-landing{% endblock %}
 {% block hero %}
 {# ================= Telemóvel: ecrã de entrada da app — imagem, um botão principal e as opções em grelha ================= #}
+{% include "_landing.html" %}
 {% set is_staff_home = g.user and g.user.role in ('admin', 'staff') %}
 <div class="tu-mhome">
   <div class="tu-mhome-banner">
@@ -82,44 +84,7 @@
   </nav>
 </div>
 
-<section class="tu-hero tu-hero-photo" id="hero">
-  {# Fotografias que alternam a cada 5 s, por ordem aleatória (static/img/hero-fundao-N.jpg e -N-960.jpg).
-     Para juntar outra: gravar os dois ficheiros e acrescentar o número a data-photos. #}
-  <div class="tu-hero-slides" id="hero-slides" aria-hidden="true"
-       data-base="{{ url_for('static', filename='img/hero-fundao') }}" data-photos="1">
-    <div class="tu-hero-slide is-active"></div>
-    <div class="tu-hero-slide"></div>
-  </div>
-  <div class="tu-hero-bg" id="hero-bg" aria-hidden="true"></div>
-  <div class="tu-hero-shade" aria-hidden="true"></div>
-  <div class="container position-relative">
-    <div class="row g-4 g-lg-5 align-items-center">
-      <div class="col-lg-6">
-        <p class="tu-kicker mb-3">Concelho do Fundão · 23 freguesias</p>
-        <h1 class="tu-display mb-0">Não basta ver.<br>É preciso comunicar.</h1>
-        <hr class="tu-rule-gold">
-        <p class="tu-lede mb-4">Identifique problemas urbanos em segundos: fotografe, marque no mapa e acompanhe até à resolução.</p>
-        <div class="d-flex flex-wrap align-items-center gap-4 mb-4">
-          {% if g.user and g.user.role in ('admin', 'staff') %}
-            <a class="tu-link-arrow" href="{{ url_for('admin_dashboard') }}">Abrir o painel →</a>
-          {% else %}
-            <a class="tu-link-arrow" href="{{ url_for('new_incident') }}">Comunicar ocorrência →</a>
-          {% endif %}
-        </div>
-        <dl class="tu-figures-inline mb-0">
-          <div><dt>{{ stats.active }}</dt><dd>{{ "em curso" }}</dd></div>
-          <div><dt>{{ stats.resolved }}</dt><dd>{{ "resolvida" if stats.resolved == 1 else "resolvidas" }}</dd></div>
-          <div><dt>{{ stats.people }}</dt><dd>{{ "munícipe" if stats.people == 1 else "munícipes" }}</dd></div>
-        </dl>
-      </div>
-      <div class="col-lg-6">
-        <figure class="tu-hero-map mb-0" id="territory" hidden>
-          <div id="territory-map" class="tu-hero-map-svg"></div>
-        </figure>
-      </div>
-    </div>
-  </div>
-</section>
+
 
 {# Acesso rápido: índice numerado que sobe por cima do fundo do topo #}
 <nav class="container tu-index-wrap" aria-label="Acesso rápido">
@@ -172,93 +137,5 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/parishes.js') }}?v={{ asset_version }}"></script>
-<script>
-  // Topo: fotografia aleatória a cada 5 s. Duas camadas que se cruzam (fade); cada imagem só é
-  // descarregada quando vai aparecer. Com «reduzir movimento» fica uma só fotografia (também aleatória).
-  (function () {
-    const box = document.getElementById('hero-slides');
-    if (!box) return;
-    const layers = box.querySelectorAll('.tu-hero-slide');
-    const photos = box.dataset.photos.split(',');
-    const small = matchMedia('(max-width: 768px)').matches;
-    const url = n => `${box.dataset.base}-${n}${small ? '-960' : ''}.jpg`;
-    let current = null, front = 0;
-    function pick() {                      // aleatória, mas nunca a mesma duas vezes seguidas
-      const choices = photos.filter(n => n !== current);
-      return choices[Math.floor(Math.random() * choices.length)];
-    }
-    function show(n, layer) {
-      const img = new Image();
-      img.onload = () => {
-        layer.style.backgroundImage = `url("${img.src}")`;
-        layers.forEach(l => l.classList.toggle('is-active', l === layer));
-      };
-      img.src = url(n);
-      current = n;
-    }
-    show(pick(), layers[0]);
-    if (photos.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setInterval(() => {
-      if (document.hidden) return;
-      front = 1 - front;
-      show(pick(), layers[front]);
-    }, 5000);
-  })();
-
-  // Mapa das freguesias no topo da página (SVG: funciona mesmo sem internet).
-  (async function () {
-    const geo = await TownlyParishes.load();
-    if (!geo) return;                                   // sem limites descarregados: o mapa não aparece
-    let info = [];
-    try { info = await Townly.api('/api/v1/parishes'); } catch (e) {}
-    const byCode = Object.fromEntries(info.map(p => [p.code, p]));
-    const counts = Object.fromEntries(info.map(p => [p.code, p.active]));
-    const caption = document.getElementById('territory-caption');
-    const bg = document.getElementById('hero-bg');
-
-    function describe(f) {
-      const p = byCode[TownlyParishes.codeOf(f)] || {};
-      const strong = document.createElement('strong');
-      strong.textContent = TownlyParishes.nameOf(f);
-      const span = document.createElement('span');
-      span.textContent = `${TownlyParishes.countLine(p.active || 0)}` + (p.landmark ? ` · ${p.landmark}` : '');
-      if (caption) caption.replaceChildren(strong, span);
-      // Imagem do ponto principal da freguesia como fundo (static/img/freguesias/<código>.jpg).
-      bg.style.backgroundImage = p.image ? `url("${p.image}")` : '';
-      bg.classList.toggle('is-visible', Boolean(p.image));
-    }
-
-    document.getElementById('territory').hidden = false;
-    const svg = TownlyParishes.svgMap(document.getElementById('territory-map'), geo, {
-      counts,
-      tooltip: false,
-      onClick: f => { location.href = '/freguesias/' + encodeURIComponent(TownlyParishes.codeOf(f)); },
-    });
-    // Nome da freguesia escrito no próprio mapa (sem caixa a seguir o cursor; o mapa fica parado).
-    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    label.setAttribute('class', 'tu-hero-map-label');
-    svg.append(label);
-    const vb = svg.viewBox.baseVal;
-    function showLabel(path, f) {
-      const b = path.getBBox();
-      label.textContent = TownlyParishes.nameOf(f);
-      label.style.display = '';
-      const w = label.getComputedTextLength();
-      const x = Math.min(Math.max(b.x + b.width / 2, w / 2 + 8), vb.width - w / 2 - 8);
-      const y = Math.min(Math.max(b.y + b.height / 2, 30), vb.height - 12);
-      label.setAttribute('x', x.toFixed(1));
-      label.setAttribute('y', y.toFixed(1));
-    }
-    function hideLabel() { label.style.display = 'none'; }
-    hideLabel();
-    svg.querySelectorAll('.tu-parish').forEach(path => {
-      const f = geo.features.find(x => TownlyParishes.codeOf(x) === path.dataset.code);
-      const on = () => { describe(f); showLabel(path, f); };
-      path.addEventListener('mouseenter', on);
-      path.addEventListener('focus', on);
-      path.addEventListener('mouseleave', hideLabel);
-      path.addEventListener('blur', hideLabel);
-    });
-  })();
-</script>
+<script src="{{ url_for('static', filename='js/landing.js') }}?v={{ asset_version }}"></script>
 {% endblock %}

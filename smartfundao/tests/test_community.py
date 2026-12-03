@@ -302,7 +302,7 @@ def test_comando_freguesias_recusa_resposta_errada(app, monkeypatch, tmp_path):
 
 def test_paginas_incluem_mapa_das_freguesias(client):
     home = client.get("/").get_data(as_text=True)
-    assert 'id="territory"' in home and "parishes.js" in home
+    assert 'id="lp-plan"' in home and "parishes.js" in home and "landing.js" in home   # planta do concelho no topo
     live = client.get("/mapa").get_data(as_text=True)
     assert 'id="gm-parishes"' in live and 'id="locate"' in live and "parishes.js" in live
     assert 'id="chips"' not in live and 'id="gm-status"' not in live          # mapa limpo
@@ -317,3 +317,16 @@ def test_detalhe_como_chegar_dentro_da_app(client):
     html = client.get(f"/incidents/{incident_id}").get_data(as_text=True)
     assert f"/mapa?caminho={incident_id}&amp;destino=40.1405,-7.5012" in html
     assert "google.com/maps" not in html
+
+
+def test_pagina_inicial_apresentacao_com_numeros_reais(client):
+    """Topo de apresentação: «AO VIVO» com o número real de ocorrências em curso e a frase com o artigo certo."""
+    html = client.get("/").get_data(as_text=True)
+    assert 'class="tu-lp' in html and "AO VIVO" in html and "Viu um problema?" in html
+    assert "ocorrências em curso no Fundão" in html or "ocorrência em curso no Fundão" in html
+    assert "Obter a app" in html and "Google Play" in html and "App Store" in html   # só divulga a app e as lojas
+    assert 'id="lp-guide"' in html and "lp-splash" in html and "img/landing/demo/s1.webp" in html   # ecrãs reais da app
+    assert "data-lp-menu" not in html
+    login(client, "ana@teste.pt")
+    html = client.get("/").get_data(as_text=True)
+    assert "tu-lp is-user" in html

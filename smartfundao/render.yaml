@@ -37,7 +37,13 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY   # moderação automática das fotografias (Claude API)
         sync: false
-      - key: GOOGLE_CLIENT_ID    # «Continuar com o Google» (Google Cloud Console › Clients)
+      - key: FIREBASE_API_KEY    # «Continuar com o Google» pelo Firebase (Definições do projeto › app Web)
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_ID    # (alternativa sem Firebase) Google Cloud Console › Clients
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
