@@ -13,8 +13,13 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-0b2a5b">
   <img alt="Flask" src="https://img.shields.io/badge/Flask-3-0b2a5b">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-0b2a5b">
-  <img alt="Testes" src="https://img.shields.io/badge/testes-151%20a%20passar-0e9a3e">
+  <img alt="Testes" src="https://img.shields.io/badge/testes-157%20a%20passar-0e9a3e">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-instal%C3%A1vel-0e9a3e">
+  <a href="https://townlyup-app.vercel.app"><img alt="Vercel" src="https://img.shields.io/badge/Vercel-online-000000?logo=vercel"></a>
+</p>
+
+<p align="center">
+  🌐 <b>App online:</b> <a href="https://townlyup-app.vercel.app">townlyup-app.vercel.app</a>
 </p>
 
 > O código da aplicação está na pasta [`smartfundao/`](smartfundao/).
@@ -370,7 +375,7 @@ A experiência no telemóvel deve também ser confirmada à mão (`telemovel.com
 
 **Vercel + Neon (gratuito)** — cada envio para o GitHub publica sozinho uma nova versão.
 
-1. **[Vercel](https://vercel.com)**: *Add New › Project* → importar `geraldosense/Townly_Up` →
+1. **[Vercel](https://vercel.com)**: *Add New › Project* → importar `geraldosense/Townly_Up.app` →
    em **Root Directory** escolher `smartfundao` → *Deploy*. A Vercel usa o `vercel.json` e o `api/index.py`.
 2. **Base de dados**: no projeto, separador **Storage › Neon (Postgres) › Create** e ligar ao projeto.
    A Vercel cria sozinha a variável `DATABASE_URL`.
@@ -378,10 +383,10 @@ A experiência no telemóvel deve também ser confirmada à mão (`telemovel.com
    (a conta principal é criada no 1.º arranque). Depois, *Deployments › Redeploy*.
 4. **A cada alteração**: enviar para o GitHub (`enviar_github.command`). A Vercel publica a nova versão em ~1 minuto;
    cada envio fica também com um link próprio em *Deployments*, para comparar versões.
-5. **Telemóveis**: abrir o endereço `….vercel.app` e escolher **Instalar a app** (Android) ou
+5. **Telemóveis**: abrir o endereço `townlyup-app.vercel.app` e escolher **Instalar a app** (Android) ou
    **Partilhar › Adicionar ao ecrã principal** (iPhone).
 6. **Entrar com o Google** (opcional): no Firebase, *Authentication › Definições › Domínios autorizados* → juntar o
-   domínio `….vercel.app`; na Vercel, definir `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` e `FIREBASE_PROJECT_ID`.
+   domínio `townlyup-app.vercel.app`; na Vercel, definir `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` e `FIREBASE_PROJECT_ID`.
 
 As fotografias e todos os dados ficam na base de dados (o disco da Vercel não guarda nada).
 Pedidos até 4,5 MB (as fotografias são reduzidas no telemóvel antes de enviar).
