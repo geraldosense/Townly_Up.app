@@ -29,6 +29,7 @@ def go(client, fake, state_ok=True):
 
 def test_sem_configuracao_volta_ao_login(client, monkeypatch):
     monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.setenv("FIREBASE_API_KEY", "")                   # Firebase desligado
     assert "Continuar com o Google" in client.get("/login").get_data(as_text=True)
     resp = client.get("/entrar/google", follow_redirects=True)
     assert "ainda não está configurado" in resp.get_data(as_text=True)
@@ -129,3 +130,11 @@ def test_firebase_token_invalido_nao_entra(client, monkeypatch):
     monkeypatch.setattr(firebase_auth, "lookup", bad)
     r = fb_post(client)
     assert r.status_code == 400 and client.get("/citizen").status_code in (302, 401, 403)
+
+
+def test_firebase_vem_configurado_com_o_projeto_townly_up(client, monkeypatch):
+    for name in ("FIREBASE_API_KEY", "FIREBASE_AUTH_DOMAIN", "FIREBASE_PROJECT_ID"):
+        monkeypatch.delenv(name, raising=False)
+    assert firebase_auth.configured()
+    html = client.get("/login").get_data(as_text=True)
+    assert "data-firebase-google" in html and "townly-up-59bb7.firebaseapp.com" in html

@@ -9,8 +9,11 @@ Como funciona:
   4. Confirma que é uma conta Google com email confirmado e liga/cria a conta de munícipe (como antes).
      O identificador guardado é o da conta Google, por isso as contas já ligadas continuam a funcionar.
 
-Configuração (variáveis de ambiente; são os valores públicos da «firebaseConfig» da app Web):
-  FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN (ex.: townly-up.firebaseapp.com), FIREBASE_PROJECT_ID
+Configuração: os valores públicos da «firebaseConfig» da app Web «Townly Up» (projeto townly-up-59bb7) já vêm
+abaixo, em DEFAULTS. Não são segredos: o Google mostra-os a qualquer navegador; a segurança vem dos «domínios
+autorizados» do Firebase e da confirmação do token feita aqui no servidor.
+Para usar outro projeto, defina FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN e FIREBASE_PROJECT_ID (no .env ou na
+Vercel). Uma variável definida mas vazia desliga o Firebase.
 """
 import json
 import os
@@ -22,14 +25,26 @@ from google_auth import GoogleError
 LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="
 
 
+DEFAULTS = {
+    "FIREBASE_API_KEY": "AIzaSyAQSP_9zq4WnEEgIzagAaHShH4Ha4cZXFk",
+    "FIREBASE_AUTH_DOMAIN": "townly-up-59bb7.firebaseapp.com",
+    "FIREBASE_PROJECT_ID": "townly-up-59bb7",
+}
+
+
+def _setting(name):
+    value = os.environ.get(name)
+    return (DEFAULTS[name] if value is None else value).strip()
+
+
 def api_key():
-    return os.environ.get("FIREBASE_API_KEY", "").strip()
+    return _setting("FIREBASE_API_KEY")
 
 
 def web_config():
     """A «firebaseConfig» para o navegador (só valores públicos), ou None se não estiver configurado."""
-    cfg = {"apiKey": api_key(), "authDomain": os.environ.get("FIREBASE_AUTH_DOMAIN", "").strip(),
-           "projectId": os.environ.get("FIREBASE_PROJECT_ID", "").strip()}
+    cfg = {"apiKey": api_key(), "authDomain": _setting("FIREBASE_AUTH_DOMAIN"),
+           "projectId": _setting("FIREBASE_PROJECT_ID")}
     return cfg if all(cfg.values()) else None
 
 
