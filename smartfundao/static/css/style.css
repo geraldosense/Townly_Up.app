@@ -2406,7 +2406,7 @@ html[data-theme="dark"] .tu-acct-warnings li { background: #3a2a12; } html[data-
 
 /* ===================================================================== Telemóvel: página inicial em grelha (como uma app municipal) */
 .tu-mhome { display: none; }
-@media (max-width: 991.98px) {
+@media all {
   .tu-mhome { display: block; background: var(--tu-paper, #fbf8f1); }
   body:has(.tu-mhome) .tu-hero, body:has(.tu-mhome) .tu-index-wrap, body:has(.tu-mhome) .tu-steps3 { display: none !important; }
   body:has(.tu-mhome) main { padding-bottom: 0 !important; }
@@ -2661,7 +2661,7 @@ font[style*="background-color"] { background: transparent !important; box-shadow
 @keyframes tu-pulse { from { opacity: .45; } to { opacity: 1; } }
 
 /* Atalho «Idioma» na grelha do início (botão com o mesmo aspeto dos outros) */
-@media (max-width: 991.98px) {
+@media all {
   .tu-mhome-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .55rem; min-height: 124px; padding: 1rem .4rem;
     border: 0; border-bottom: 1px solid var(--tu-rule, #e6e1d6); background: none; color: #5b6270; font: 700 .9rem/1.15 var(--tu-sans); text-align: center;
     -webkit-tap-highlight-color: transparent; }
@@ -4243,3 +4243,19 @@ html[data-theme="dark"] .lp-screen { --lp-ink: #102341; --lp-card: #fff; --lp-gr
 }
 
 .tu-google-btn.is-busy { opacity: .7; pointer-events: none; }
+
+/* Computador: o início é o mesmo ecrã da app (a apresentação está no site próprio, Townly_Up.web) */
+@media (min-width: 992px) {
+  .tu-mhome { max-width: 760px; margin: 28px auto 40px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--tu-rule, #e6e1d6), 0 20px 40px -28px rgba(8, 24, 52, .35); }
+  .tu-mhome-grid a:hover, .tu-mhome-grid button:hover { background: rgba(11, 42, 91, .04); }
+  .tu-mhome-banner { height: 200px; }
+  .tu-mhome-banner::before { background: linear-gradient(180deg, rgba(6, 18, 40, .15) 0%, rgba(6, 18, 40, .55) 100%); }
+  .tu-mhome-words { position: relative; display: flex; flex-direction: column; align-items: center; gap: .55rem; margin: 0; padding: 0 16px; color: #fff;
+    text-align: center; text-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
+  .tu-mhome-words b { font-size: 1.15rem; font-weight: 700; letter-spacing: .42em; text-transform: uppercase; padding-left: .42em; }
+  .tu-mhome-words b::after { content: ""; display: block; width: 44px; height: 2px; margin: .6rem auto 0; background: #e7c78c; }
+  .tu-mhome-words small { font-size: .82rem; font-weight: 500; letter-spacing: .06em; opacity: .95; }
+  /* botão principal por baixo da fotografia, com espaço próprio (não a tapa) */
+  .tu-mhome-cta { margin: 18px 16px 8px; height: 52px; font-size: 1.08rem; box-shadow: 0 6px 16px -6px rgba(8, 24, 52, .45); }
+  .tu-mhome-grid { border-top: 1px solid var(--tu-rule, #e6e1d6); margin-top: 10px; }
+}
