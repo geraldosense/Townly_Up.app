@@ -83,10 +83,20 @@
     </script>
 {% else %}
     <p class="tu-auth-greeting" data-greeting="junte-se à comunidade">Junte-se à comunidade</p>
-    <h1 class="tu-auth-title">Criar conta de munícipe</h1>
+    <h1 class="tu-auth-title">Criar conta de cidadão</h1>
     <p class="tu-auth-lede">Comunique problemas no espaço público e receba os alertas da sua freguesia.</p>
+    {% if config.CITIZEN_GOOGLE_ONLY %}
+    <ol class="tu-auth-steps">
+      <li><b>Continuar com o Google</b><span>Abre a janela segura do Google.</span></li>
+      <li><b>Escolher a conta da escola</b><span>{% if config.CITIZEN_EMAIL_DOMAIN %}Só são aceites contas <b>@{{ config.CITIZEN_EMAIL_DOMAIN }}</b>.{% else %}A conta Google que usa todos os dias.{% endif %}</span></li>
+      <li><b>Confirmar o concelho</b><span>O nome e o email vêm da sua conta; só falta a freguesia.</span></li>
+    </ol>
+    {% endif %}
     {% include "_google_button.html" %}
-    <p class="tu-google-note">Ao continuar com o Google, aceita as <a href="{{ url_for('rules') }}">regras da comunidade</a>.</p>
+    <p class="tu-google-note">Ao continuar, aceita as <a href="{{ url_for('rules') }}">regras da comunidade</a> e a <a href="{{ url_for('privacy') }}">política de privacidade</a>. Não é criada nenhuma palavra-passe no Townly Up.</p>
+    {% if config.CITIZEN_GOOGLE_ONLY %}
+    <p class="tu-auth-switch">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
+    {% else %}
     <div class="tu-auth-or"><span>ou com o seu email</span></div>
     <form method="post" novalidate class="tu-auth-form-fields tu-register">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -164,5 +174,6 @@
         active: JSON.parse(document.getElementById('territory-pick').dataset.active),
       });
     </script>
+    {% endif %}
 {% endif %}
 {% endblock %}

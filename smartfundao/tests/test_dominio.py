@@ -16,9 +16,10 @@ def form(email):
 
 def test_por_defeito_so_aceita_a_escola(monkeypatch, tmp_path):
     monkeypatch.delenv("CITIZEN_EMAIL_DOMAIN", raising=False)
+    monkeypatch.delenv("CITIZEN_GOOGLE_ONLY", raising=False)
     from app import create_app
     a = create_app({"TESTING": True, "DATABASE": str(tmp_path / "d.db"), "UPLOAD_FOLDER": str(tmp_path / "u")})
-    assert a.config["CITIZEN_EMAIL_DOMAIN"] == "epfundao.edu.pt"
+    assert a.config["CITIZEN_EMAIL_DOMAIN"] == "epfundao.edu.pt" and a.config["CITIZEN_GOOGLE_ONLY"]
 
 
 def test_registo_recusa_outros_emails(client, app):
@@ -60,3 +61,42 @@ def test_google_so_aceita_contas_da_escola(client, app, monkeypatch):
     fb_setup(monkeypatch, email="aluno@epfundao.edu.pt", raw="g-aluno")
     resp = fb_post(client)
     assert resp.status_code == 200 and resp.get_json()["redirect"]
+
+
+def so_google(app):
+    escola(app)
+    app.config["CITIZEN_GOOGLE_ONLY"] = True
+
+
+def test_so_google_criar_conta_nao_tem_formulario_nem_aceita_post(client, app):
+    so_google(app)
+    html = client.get("/register").get_data(as_text=True)
+    assert "data-firebase-google" in html and "tu-auth-steps" in html and 'name="password"' not in html
+    resp = client.post("/register", data=form("aluno@epfundao.edu.pt"))
+    assert resp.status_code == 302
+    with app.app_context():
+        assert get_db().execute("SELECT 1 FROM users WHERE email = 'aluno@epfundao.edu.pt'").fetchone() is None
+    html = client.get("/register?acesso=entidade").get_data(as_text=True)
+    assert 'name="kind"' in html                                       # o pedido das entidades continua igual
+
+
+def test_so_google_entrar_sem_palavra_passe_para_cidadaos(client, app):
+    so_google(app)
+    html = client.get("/login").get_data(as_text=True)
+    assert 'name="password"' not in html and "data-firebase-google" in html and "@epfundao.edu.pt" in html
+    assert 'name="password"' in client.get("/login?acesso=entidade").get_data(as_text=True)
+    with app.app_context():
+        import services as sv
+        from security import hash_password
+        sv.create_user(get_db(), "Aluno", "aluno@epfundao.edu.pt", hash_password(PASSWORD))
+    html = client.post("/login", data={"email": "aluno@epfundao.edu.pt", "password": PASSWORD, "access": "cidadao"}).get_data(as_text=True)
+    assert "Os cidadãos entram com a conta Google da escola" in html
+    assert client.post("/login", data={"email": "rui@teste.pt", "password": PASSWORD, "access": "entidade"}).status_code == 302
+
+
+def test_so_google_conta_da_escola_entra_com_o_google(client, app, monkeypatch):
+    so_google(app)
+    client.get("/login")
+    fb_setup(monkeypatch, email="aluno@epfundao.edu.pt", raw="g-aluno2")
+    resp = fb_post(client)
+    assert resp.status_code == 200 and resp.get_json()["redirect"].endswith("/definicoes#concelho")

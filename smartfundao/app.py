@@ -62,6 +62,8 @@ def create_app(test_config=None):
         CSRF_ENABLED=True,
         # Só cidadãos com email deste domínio podem criar conta ou entrar (vazio = qualquer email).
         CITIZEN_EMAIL_DOMAIN=os.environ.get("CITIZEN_EMAIL_DOMAIN", "epfundao.edu.pt").strip().lower().lstrip("@"),
+        # Os cidadãos criam conta e entram só com a conta Google da escola (sem palavra-passe). «0» volta a permitir o email.
+        CITIZEN_GOOGLE_ONLY=os.environ.get("CITIZEN_GOOGLE_ONLY", "1") != "0",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1" or serverless,
@@ -335,6 +337,9 @@ def register_routes(app):
                 return redirect(url_for("login", acesso="entidade"))
             except sv.ValidationError as exc:
                 errors = exc.errors
+        elif request.method == "POST" and app.config["CITIZEN_GOOGLE_ONLY"]:
+            flash("As contas de cidadão criam-se com a conta Google da escola: carregue em «Continuar com o Google».", "info")
+            return redirect(url_for("register"))
         elif request.method == "POST":
             db = get_db()
             try:
@@ -380,6 +385,8 @@ def register_routes(app):
                 error = "Esta é uma conta de cidadão. Use o separador «Cidadão» para entrar."
             elif access == "cidadao" and user["role"] != "citizen":
                 error = "Esta é uma conta de entidade (Câmara, Junta ou serviço). Use o separador «Câmara»."
+            elif user["role"] == "citizen" and app.config["CITIZEN_GOOGLE_ONLY"]:
+                error = "Os cidadãos entram com a conta Google da escola: use o botão «Continuar com o Google»."
             elif user["role"] == "citizen" and citizen_email_error(user["email"]):
                 error = citizen_email_error(user["email"])
             else:
