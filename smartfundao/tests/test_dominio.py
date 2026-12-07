@@ -14,12 +14,12 @@ def form(email):
             "parish": "050411", "access": "cidadao", "terms": "1"}
 
 
-def test_por_defeito_so_aceita_a_escola(monkeypatch, tmp_path):
+def test_por_defeito_aceita_qualquer_conta_google_mas_so_pelo_google(monkeypatch, tmp_path):
     monkeypatch.delenv("CITIZEN_EMAIL_DOMAIN", raising=False)
     monkeypatch.delenv("CITIZEN_GOOGLE_ONLY", raising=False)
     from app import create_app
     a = create_app({"TESTING": True, "DATABASE": str(tmp_path / "d.db"), "UPLOAD_FOLDER": str(tmp_path / "u")})
-    assert a.config["CITIZEN_EMAIL_DOMAIN"] == "epfundao.edu.pt" and a.config["CITIZEN_GOOGLE_ONLY"]
+    assert a.config["CITIZEN_EMAIL_DOMAIN"] == "" and a.config["CITIZEN_GOOGLE_ONLY"]
 
 
 def test_registo_recusa_outros_emails(client, app):
@@ -90,7 +90,7 @@ def test_so_google_entrar_sem_palavra_passe_para_cidadaos(client, app):
         from security import hash_password
         sv.create_user(get_db(), "Aluno", "aluno@epfundao.edu.pt", hash_password(PASSWORD))
     html = client.post("/login", data={"email": "aluno@epfundao.edu.pt", "password": PASSWORD, "access": "cidadao"}).get_data(as_text=True)
-    assert "Os cidadãos entram com a conta Google da escola" in html
+    assert "Os cidadãos entram com a conta Google" in html
     assert client.post("/login", data={"email": "rui@teste.pt", "password": PASSWORD, "access": "entidade"}).status_code == 302
 
 
@@ -98,5 +98,15 @@ def test_so_google_conta_da_escola_entra_com_o_google(client, app, monkeypatch):
     so_google(app)
     client.get("/login")
     fb_setup(monkeypatch, email="aluno@epfundao.edu.pt", raw="g-aluno2")
+    resp = fb_post(client)
+    assert resp.status_code == 200 and resp.get_json()["redirect"].endswith("/definicoes#concelho")
+
+
+def test_so_google_qualquer_conta_google_cria_conta(client, app, monkeypatch):
+    app.config["CITIZEN_GOOGLE_ONLY"] = True
+    app.config["CITIZEN_EMAIL_DOMAIN"] = ""
+    html = client.get("/register").get_data(as_text=True)
+    assert "Qualquer conta Google serve" in html and 'data-hd=""' in html
+    fb_setup(monkeypatch, email="qualquer@gmail.com", raw="g-qualquer")
     resp = fb_post(client)
     assert resp.status_code == 200 and resp.get_json()["redirect"].endswith("/definicoes#concelho")

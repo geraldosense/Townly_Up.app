@@ -88,7 +88,7 @@
     {% if config.CITIZEN_GOOGLE_ONLY %}
     <ol class="tu-auth-steps">
       <li><b>Continuar com o Google</b><span>Abre a janela segura do Google.</span></li>
-      <li><b>Escolher a conta da escola</b><span>{% if config.CITIZEN_EMAIL_DOMAIN %}Só são aceites contas <b>@{{ config.CITIZEN_EMAIL_DOMAIN }}</b>.{% else %}A conta Google que usa todos os dias.{% endif %}</span></li>
+      <li>{% if config.CITIZEN_EMAIL_DOMAIN %}<b>Escolher a conta da escola</b><span>Só são aceites contas <b>@{{ config.CITIZEN_EMAIL_DOMAIN }}</b>.</span>{% else %}<b>Escolher a sua conta Google</b><span>Qualquer conta Google serve, pessoal ou da escola.</span>{% endif %}</li>
       <li><b>Confirmar o concelho</b><span>O nome e o email vêm da sua conta; só falta a freguesia.</span></li>
     </ol>
     {% endif %}

@@ -60,9 +60,10 @@ def create_app(test_config=None):
         MAX_AVATAR_BYTES=18 * 1024 * 1024,      # fotografia de perfil: qualquer imagem até 18 MB (fica 320×320)
         MAX_CONTENT_LENGTH=20 * 1024 * 1024,    # 20 MB por pedido
         CSRF_ENABLED=True,
-        # Só cidadãos com email deste domínio podem criar conta ou entrar (vazio = qualquer email).
-        CITIZEN_EMAIL_DOMAIN=os.environ.get("CITIZEN_EMAIL_DOMAIN", "epfundao.edu.pt").strip().lower().lstrip("@"),
-        # Os cidadãos criam conta e entram só com a conta Google da escola (sem palavra-passe). «0» volta a permitir o email.
+        # Se definido (ex.: epfundao.edu.pt), só cidadãos com email desse domínio podem criar conta ou entrar.
+        # Por defeito fica vazio: qualquer conta Google pode criar conta de cidadão.
+        CITIZEN_EMAIL_DOMAIN=os.environ.get("CITIZEN_EMAIL_DOMAIN", "").strip().lower().lstrip("@"),
+        # Os cidadãos criam conta e entram só com a conta Google (sem palavra-passe). «0» volta a permitir o email.
         CITIZEN_GOOGLE_ONLY=os.environ.get("CITIZEN_GOOGLE_ONLY", "1") != "0",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -338,7 +339,7 @@ def register_routes(app):
             except sv.ValidationError as exc:
                 errors = exc.errors
         elif request.method == "POST" and app.config["CITIZEN_GOOGLE_ONLY"]:
-            flash("As contas de cidadão criam-se com a conta Google da escola: carregue em «Continuar com o Google».", "info")
+            flash("As contas de cidadão criam-se com a conta Google: carregue em «Continuar com o Google».", "info")
             return redirect(url_for("register"))
         elif request.method == "POST":
             db = get_db()
@@ -386,7 +387,7 @@ def register_routes(app):
             elif access == "cidadao" and user["role"] != "citizen":
                 error = "Esta é uma conta de entidade (Câmara, Junta ou serviço). Use o separador «Câmara»."
             elif user["role"] == "citizen" and app.config["CITIZEN_GOOGLE_ONLY"]:
-                error = "Os cidadãos entram com a conta Google da escola: use o botão «Continuar com o Google»."
+                error = "Os cidadãos entram com a conta Google: use o botão «Continuar com o Google»."
             elif user["role"] == "citizen" and citizen_email_error(user["email"]):
                 error = citizen_email_error(user["email"])
             else:
