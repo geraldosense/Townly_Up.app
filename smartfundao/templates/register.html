@@ -98,7 +98,7 @@
       </div>
       <div class="tu-float">
         <input class="form-control{{ invalid(errors, 'email') }}" type="email" id="email" name="email" value="{{ form.get('email', '') }}" placeholder=" " maxlength="120" autocomplete="email" required>
-        <label for="email">Email</label>
+        <label for="email">Email{% if config.CITIZEN_EMAIL_DOMAIN %} (@{{ config.CITIZEN_EMAIL_DOMAIN }}){% endif %}</label>
         {{ field_error(errors, 'email') }}
       </div>
       <div class="tu-field-row" id="territory-pick" data-active='{{ territory.active|tojson }}'>

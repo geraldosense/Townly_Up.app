@@ -37,6 +37,7 @@
     {% else %}
       <div class="tu-auth-or"><span>ou</span></div>
       {% include "_google_button.html" %}
+      {% if config.CITIZEN_EMAIL_DOMAIN %}<p class="tu-auth-note">Só para cidadãos com email @{{ config.CITIZEN_EMAIL_DOMAIN }}.</p>{% endif %}
       <a class="tu-guest-btn" href="{{ url_for('live_map') }}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
         <span>Entrar como convidado</span>

@@ -58,3 +58,9 @@ def sent_sms(monkeypatch):
     outbox = []
     monkeypatch.setattr(sms, "send_async", lambda *args: outbox.append(args))
     return outbox
+
+
+@pytest.fixture(autouse=True)
+def _qualquer_email_nos_testes(monkeypatch):
+    """Os testes antigos usam emails @teste.pt: a regra do domínio da escola é testada em test_dominio.py."""
+    monkeypatch.setenv("CITIZEN_EMAIL_DOMAIN", "")

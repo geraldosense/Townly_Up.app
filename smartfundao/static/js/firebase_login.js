@@ -50,7 +50,9 @@
     let a;
     try { a = await auth(); } catch (err) { return fail('Sem ligação à internet. Tente outra vez.'); }
     const provider = new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
+    const params = { prompt: 'select_account' };
+    if (btn.dataset.hd) params.hd = btn.dataset.hd;        // o Google mostra só as contas da escola
+    provider.setCustomParameters(params);
     try {
       const r = await a.signInWithPopup(provider);
       await finish(a, r.user);

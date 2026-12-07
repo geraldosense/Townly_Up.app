@@ -3,7 +3,7 @@
    sem ele, o botão segue o caminho antigo (/entrar/google). #}
 {% if firebase_config %}
 <a class="tu-google-btn" href="{{ url_for('google_login', next=request.args.get('next')) }}" role="button"
-   data-firebase-google data-config='{{ firebase_config|tojson }}'
+   data-firebase-google data-config='{{ firebase_config|tojson }}' data-hd="{{ config.CITIZEN_EMAIL_DOMAIN }}"
    data-endpoint="{{ url_for('firebase_login', next=request.args.get('next')) }}">
 {% else %}
 <a class="tu-google-btn" href="{{ url_for('google_login', next=request.args.get('next')) }}">

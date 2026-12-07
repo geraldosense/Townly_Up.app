@@ -60,6 +60,8 @@ def create_app(test_config=None):
         MAX_AVATAR_BYTES=18 * 1024 * 1024,      # fotografia de perfil: qualquer imagem até 18 MB (fica 320×320)
         MAX_CONTENT_LENGTH=20 * 1024 * 1024,    # 20 MB por pedido
         CSRF_ENABLED=True,
+        # Só cidadãos com email deste domínio podem criar conta ou entrar (vazio = qualquer email).
+        CITIZEN_EMAIL_DOMAIN=os.environ.get("CITIZEN_EMAIL_DOMAIN", "epfundao.edu.pt").strip().lower().lstrip("@"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1" or serverless,
@@ -240,6 +242,13 @@ def register_template_helpers(app):
 
 # ====================================================================== Rotas
 def register_routes(app):
+    def citizen_email_error(email):
+        """Mensagem de erro se o email não for do domínio aceite para cidadãos; None se estiver bem."""
+        domain = app.config.get("CITIZEN_EMAIL_DOMAIN") or ""
+        if domain and not (email or "").strip().lower().endswith("@" + domain):
+            return f"Só são aceites cidadãos com email terminado em @{domain}."
+        return None
+
     def home_for(user):
         return url_for("admin_dashboard") if user["role"] in ("admin", "staff") else url_for("citizen_dashboard")
 
@@ -329,6 +338,9 @@ def register_routes(app):
         elif request.method == "POST":
             db = get_db()
             try:
+                domain_error = citizen_email_error(request.form.get("email", ""))
+                if domain_error:
+                    raise sv.ValidationError({"email": domain_error})
                 name, email, password, parish, district, municipality = sv.validate_registration(db, request.form, app.config.get("GEO_CACHE_DIR") or app.instance_path)
                 # O perfil é SEMPRE 'citizen': o campo role nunca vem do formulário.
                 user_id = sv.create_user(db, name, email, hash_password(password), parish=parish,
@@ -368,6 +380,8 @@ def register_routes(app):
                 error = "Esta é uma conta de cidadão. Use o separador «Cidadão» para entrar."
             elif access == "cidadao" and user["role"] != "citizen":
                 error = "Esta é uma conta de entidade (Câmara, Junta ou serviço). Use o separador «Câmara»."
+            elif user["role"] == "citizen" and citizen_email_error(user["email"]):
+                error = citizen_email_error(user["email"])
             else:
                 with db:
                     db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (sv.utcnow(), user["id"]))
@@ -425,6 +439,8 @@ def register_routes(app):
         try:
             claims = google_auth.exchange_code(request.args["code"], google_redirect_uri(), _ssl_context())
             info = google_auth.check_claims(claims, pending.get("nonce"))
+            if citizen_email_error(info.get("email")):
+                raise google_auth.GoogleError(citizen_email_error(info.get("email")))
             user, created = google_auth.find_or_create_user(db, info, sv.utcnow(), sv.create_user)
         except google_auth.GoogleError as exc:
             flash(str(exc), "danger")
@@ -451,6 +467,8 @@ def register_routes(app):
         db = get_db()
         try:
             info = firebase_auth.user_info(firebase_auth.lookup(token, _ssl_context()))
+            if citizen_email_error(info.get("email")):
+                raise google_auth.GoogleError(citizen_email_error(info.get("email")))
             user, created = google_auth.find_or_create_user(db, info, sv.utcnow(), sv.create_user)
         except google_auth.GoogleError as exc:
             return jsonify({"error": str(exc)}), 400
