@@ -9,3 +9,4 @@ _obsoleto/
 _backup_v3/
 *.zip
 .DS_Store
+node_modules
