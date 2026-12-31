@@ -123,3 +123,12 @@ def incident_receipt(app, author, incident, incident_url):
     html = render_template("emails/incident_receipt.html", **ctx)
     text = render_template("emails/incident_receipt.txt", **ctx)
     send_async(author["email"], author["name"], subject, html, text, os.path.join(app.instance_path, "outbox"))
+
+
+def password_reset(app, user, reset_url):
+    """Link para criar uma palavra-passe nova (vale 1 hora e só funciona uma vez)."""
+    ctx = {"user": user, "first_name": user["name"].split()[0], "reset_url": reset_url}
+    html = render_template("emails/password_reset.html", **ctx)
+    text = render_template("emails/password_reset.txt", **ctx)
+    send_async(user["email"], user["name"], "Townly Up · Criar uma palavra-passe nova", html, text,
+               os.path.join(app.instance_path, "outbox"))

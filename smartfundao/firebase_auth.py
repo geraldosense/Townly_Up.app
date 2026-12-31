@@ -70,13 +70,19 @@ def lookup(id_token, ssl_context=None):
     return users[0]
 
 
+PROVIDERS = {"google.com": "google", "apple.com": "apple"}
+PROVIDER_NAMES = {"google": "Google", "apple": "Apple"}
+
+
 def user_info(user):
-    """{sub, email, name} de uma conta Google com email confirmado."""
-    google = next((p for p in (user.get("providerUserInfo") or []) if p.get("providerId") == "google.com"), None)
-    if google is None or not google.get("rawId"):
-        raise GoogleError("Use a opção «Continuar com o Google». Tente outra vez.")
-    email = (user.get("email") or google.get("email") or "").strip().lower()
+    """{provider, sub, email, name} de uma conta Google ou Apple com email confirmado."""
+    linked = next((p for p in (user.get("providerUserInfo") or []) if p.get("providerId") in PROVIDERS), None)
+    if linked is None or not linked.get("rawId"):
+        raise GoogleError("Use a opção «Google» ou «Apple». Tente outra vez.")
+    provider = PROVIDERS[linked["providerId"]]
+    label = PROVIDER_NAMES[provider]
+    email = (user.get("email") or linked.get("email") or "").strip().lower()
     if not email or user.get("emailVerified") is not True:
-        raise GoogleError("A sua conta Google não tem um email confirmado. Confirme-o no Google ou crie conta com email.")
-    name = user.get("displayName") or google.get("displayName") or email.split("@")[0]
-    return {"sub": str(google["rawId"]), "email": email, "name": " ".join(str(name).split())[:100]}
+        raise GoogleError(f"A sua conta {label} não tem um email confirmado. Confirme-o ou crie conta com email.")
+    name = user.get("displayName") or linked.get("displayName") or email.split("@")[0]
+    return {"provider": provider, "sub": str(linked["rawId"]), "email": email, "name": " ".join(str(name).split())[:100]}

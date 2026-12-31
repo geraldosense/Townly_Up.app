@@ -1,13 +1,13 @@
 {% extends "_auth_layout.html" %}
 {% from "_macros.html" import field_error, invalid, reveal %}
+{% from "_auth_icons.html" import ico, apple_button with context %}
 {% block title %}Criar conta{% endblock %}
 {% block auth_form %}
 {% if access == 'entidade' %}
-    <p class="tu-auth-greeting" data-greeting="adesão de entidades">Adesão de entidades</p>
-    <h1 class="tu-auth-title">Pedir acesso para a sua entidade</h1>
-    <p class="tu-auth-lede">As contas das Câmaras, Juntas e serviços não se criam sozinhas: envie o pedido e a Câmara (conta principal)
+    <h1 class="tu-auth2-title" id="auth-title">Pedir acesso para a sua entidade</h1>
+    <p class="tu-auth2-lede">As contas das Câmaras, Juntas e serviços não se criam sozinhas: envie o pedido e a Câmara (conta principal)
       verifica a identidade e cria o acesso, que chega ao email profissional indicado.</p>
-    <form method="post" novalidate class="tu-auth-form-fields tu-register">
+    <form method="post" novalidate class="tu-auth2-form tu-register">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="access" value="entidade">
       <div class="tu-float tu-float-select">
@@ -36,23 +36,27 @@
           {{ field_error(errors, 'municipality') }}
         </div>
       </div>
-      <div class="tu-float">
+      <div class="tu-float has-ico">
+        {{ ico('building') }}
         <input class="form-control{{ invalid(errors, 'entity_name') }}" id="entity_name" name="entity_name" value="{{ form.get('entity_name', '') }}" placeholder=" " maxlength="120" required>
         <label for="entity_name">Nome da entidade</label>
         {{ field_error(errors, 'entity_name') }}
       </div>
       <div class="tu-field-row">
-        <div class="tu-float">
+        <div class="tu-float has-ico">
+          {{ ico('user') }}
           <input class="form-control{{ invalid(errors, 'contact_name') }}" id="contact_name" name="contact_name" value="{{ form.get('contact_name', '') }}" placeholder=" " maxlength="100" autocomplete="name" required>
           <label for="contact_name">Responsável</label>
           {{ field_error(errors, 'contact_name') }}
         </div>
-        <div class="tu-float">
+        <div class="tu-float has-ico">
+          {{ ico('phone') }}
           <input class="form-control" type="tel" inputmode="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}" placeholder=" " maxlength="20" autocomplete="tel">
           <label for="phone">Telefone <span class="tu-optional">· opcional</span></label>
         </div>
       </div>
-      <div class="tu-float">
+      <div class="tu-float has-ico">
+        {{ ico('mail') }}
         <input class="form-control{{ invalid(errors, 'email') }}" type="email" id="email" name="email" value="{{ form.get('email', '') }}" placeholder=" " maxlength="120" autocomplete="email" required>
         <label for="email">Email profissional (da entidade)</label>
         {{ field_error(errors, 'email') }}
@@ -67,11 +71,9 @@
         <label class="form-check-label" for="terms">Confirmo que represento esta entidade e que os dados são verdadeiros.</label>
         {{ field_error(errors, 'terms') }}
       </div>
-      <button class="btn btn-primary tu-auth-submit" type="submit">
-        <span>Enviar pedido de acesso</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </button>
+      <button class="btn btn-primary tu-auth2-cta" type="submit">Enviar pedido de acesso</button>
     </form>
+    <p class="tu-auth2-switch">Já tem acesso? <a href="{{ url_for('login', acesso='entidade') }}">Entrar no painel</a></p>
     <script type="application/json" id="territory-data">{{ territory.districts|tojson }}</script>
     <script src="{{ url_for('static', filename='js/territory.js') }}?v={{ asset_version }}"></script>
     <script>
@@ -82,31 +84,29 @@
       });
     </script>
 {% else %}
-    <p class="tu-auth-greeting" data-greeting="junte-se à comunidade">Junte-se à comunidade</p>
-    <h1 class="tu-auth-title">Criar conta de cidadão</h1>
-    <p class="tu-auth-lede">Comunique problemas no espaço público e receba os alertas da sua freguesia.</p>
+    <h1 class="tu-auth2-title" id="auth-title">Criar conta de cidadão</h1>
+    <p class="tu-auth2-lede">Comunique problemas no espaço público e receba os alertas da sua freguesia.</p>
     {% if config.CITIZEN_GOOGLE_ONLY %}
     <ol class="tu-auth-steps">
       <li><b>Continuar com o Google</b><span>Abre a janela segura do Google.</span></li>
       <li>{% if config.CITIZEN_EMAIL_DOMAIN %}<b>Escolher a conta da escola</b><span>Só são aceites contas <b>@{{ config.CITIZEN_EMAIL_DOMAIN }}</b>.</span>{% else %}<b>Escolher a sua conta Google</b><span>Qualquer conta Google serve, pessoal ou da escola.</span>{% endif %}</li>
       <li><b>Confirmar o concelho</b><span>O nome e o email vêm da sua conta; só falta a freguesia.</span></li>
     </ol>
-    {% endif %}
-    {% include "_google_button.html" %}
+    {% with google_primary = true %}{% include "_google_button.html" %}{% endwith %}
     <p class="tu-google-note">Ao continuar, aceita as <a href="{{ url_for('rules') }}">regras da comunidade</a> e a <a href="{{ url_for('privacy') }}">política de privacidade</a>. Não é criada nenhuma palavra-passe no Townly Up.</p>
-    {% if config.CITIZEN_GOOGLE_ONLY %}
-    <p class="tu-auth-switch">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
+    <p class="tu-auth2-switch">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
     {% else %}
-    <div class="tu-auth-or"><span>ou com o seu email</span></div>
-    <form method="post" novalidate class="tu-auth-form-fields tu-register">
+    <form method="post" novalidate class="tu-auth2-form tu-register">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="access" value="cidadao">
-      <div class="tu-float">
+      <div class="tu-float has-ico">
+        {{ ico('user') }}
         <input class="form-control{{ invalid(errors, 'name') }}" id="name" name="name" value="{{ form.get('name', '') }}" placeholder=" " maxlength="100" autocomplete="name" required>
         <label for="name">Nome</label>
         {{ field_error(errors, 'name') }}
       </div>
-      <div class="tu-float">
+      <div class="tu-float has-ico">
+        {{ ico('mail') }}
         <input class="form-control{{ invalid(errors, 'email') }}" type="email" id="email" name="email" value="{{ form.get('email', '') }}" placeholder=" " maxlength="120" autocomplete="email" required>
         <label for="email">Email{% if config.CITIZEN_EMAIL_DOMAIN %} (@{{ config.CITIZEN_EMAIL_DOMAIN }}){% endif %}</label>
         {{ field_error(errors, 'email') }}
@@ -139,13 +139,15 @@
         {{ field_error(errors, 'parish') }}
       </div>
       <div class="tu-field-row">
-        <div class="tu-float tu-field-reveal">
+        <div class="tu-float has-ico tu-field-reveal">
+          {{ ico('lock') }}
           <input class="form-control{{ invalid(errors, 'password') }}" type="password" id="password" name="password" placeholder=" " autocomplete="new-password" required>
           <label for="password">Palavra-passe</label>
           {{ reveal('password') }}
           {{ field_error(errors, 'password') }}
         </div>
-        <div class="tu-float tu-field-reveal">
+        <div class="tu-float has-ico tu-field-reveal">
+          {{ ico('lock') }}
           <input class="form-control{{ invalid(errors, 'confirm') }}" type="password" id="confirm" name="confirm" placeholder=" " autocomplete="new-password" required>
           <label for="confirm">Confirmar</label>
           {{ reveal('confirm') }}
@@ -158,11 +160,15 @@
         <label class="form-check-label" for="terms">Aceito as <a href="{{ url_for('rules') }}" target="_blank">regras da comunidade</a>: só problemas reais, sem fotografias de pessoas ou matrículas.</label>
         {{ field_error(errors, 'terms') }}
       </div>
-      <button class="btn btn-primary tu-auth-submit" type="submit">
-        <span>Criar conta</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </button>
+      <button class="btn btn-primary tu-auth2-cta" type="submit">Criar conta</button>
     </form>
+    <div class="tu-auth2-or"><span>ou continue com</span></div>
+    <div class="tu-auth2-social">
+      {% with google_compact = true %}{% include "_google_button.html" %}{% endwith %}
+      {{ apple_button() }}
+    </div>
+    <p class="tu-google-note">Com o Google ou a Apple não precisa de palavra-passe e aceita as <a href="{{ url_for('rules') }}">regras da comunidade</a>.</p>
+    <p class="tu-auth2-switch">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
     <script type="application/json" id="territory-data">{{ territory.districts|tojson }}</script>
     <script src="{{ url_for('static', filename='js/territory.js') }}?v={{ asset_version }}"></script>
     <script>

@@ -3,10 +3,11 @@
  * - Sem rede, as páginas mostram /offline em vez de um erro do navegador.
  * - Pedidos POST e a API nunca vêm da cache (dados sempre atuais).
  */
-const VERSION = 'townly-v9';
+const VERSION = 'townly-v10';
 const PRECACHE = [
   '/offline',
   '/static/css/style.css',
+  '/static/css/sheet.css',
   '/static/js/map.js',
   '/static/img/logo.svg',
   '/static/img/icon-192.png',

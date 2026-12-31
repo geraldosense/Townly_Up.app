@@ -96,8 +96,9 @@ def check_claims(claims, nonce, now=None):
 def find_or_create_user(db, info, now, create_user):
     """Devolve (utilizador, criado?). Liga a conta Google à conta de munícipe com o mesmo email ou cria uma nova.
     As contas da Câmara/entidades não entram com o Google (usam email e palavra-passe)."""
+    provider = info.get("provider", "google")
     row = db.execute("""SELECT u.* FROM user_identities i JOIN users u ON u.id = i.user_id
-                         WHERE i.provider = 'google' AND i.subject = ?""", (info["sub"],)).fetchone()
+                         WHERE i.provider = ? AND i.subject = ?""", (provider, info["sub"])).fetchone()
     created = False
     if row is None:
         row = db.execute("SELECT * FROM users WHERE email = ?", (info["email"],)).fetchone()
@@ -111,8 +112,8 @@ def find_or_create_user(db, info, now, create_user):
             created = True
         with db:
             db.execute("""INSERT INTO user_identities (user_id, provider, subject, email, created_at)
-                          VALUES (?, 'google', ?, ?, ?) ON CONFLICT DO NOTHING""",
-                       (row["id"], info["sub"], info["email"], now))
+                          VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
+                       (row["id"], provider, info["sub"], info["email"], now))
     if row["role"] != "citizen":
         raise GoogleError("Esta é uma conta de entidade (Câmara, Junta ou serviço). Entre no separador «Câmara» com a palavra-passe.")
     if row["banned_at"] if "banned_at" in row.keys() else False:

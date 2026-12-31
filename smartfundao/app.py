@@ -9,7 +9,7 @@ import io
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import click
@@ -64,7 +64,11 @@ def create_app(test_config=None):
         # Por defeito fica vazio: qualquer conta Google pode criar conta de cidadão.
         CITIZEN_EMAIL_DOMAIN=os.environ.get("CITIZEN_EMAIL_DOMAIN", "").strip().lower().lstrip("@"),
         # Os cidadãos criam conta e entram só com a conta Google (sem palavra-passe). «0» volta a permitir o email.
-        CITIZEN_GOOGLE_ONLY=os.environ.get("CITIZEN_GOOGLE_ONLY", "1") != "0",
+        CITIZEN_GOOGLE_ONLY=os.environ.get("CITIZEN_GOOGLE_ONLY", "0") == "1",
+        # Botão «Apple» (Firebase › Authentication › Apple tem de estar ativo). «0» esconde-o.
+        FIREBASE_APPLE=os.environ.get("FIREBASE_APPLE", "1") != "0",
+        # «Lembrar-me»: a sessão fica guardada 30 dias neste aparelho.
+        PERMANENT_SESSION_LIFETIME=timedelta(days=30),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1" or serverless,
@@ -394,6 +398,7 @@ def register_routes(app):
                 with db:
                     db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (sv.utcnow(), user["id"]))
                 login_user(user)
+                session.permanent = request.form.get("remember") == "1"
                 flash(f"Sessão iniciada. Olá, {user['name']}!", "success")
                 target = request.args.get("next")
                 return redirect(target if is_safe_next(target) else home_for(user))
@@ -484,11 +489,71 @@ def register_routes(app):
             db.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (sv.utcnow(), user["id"]))
         login_user(user)
         if created:   # conta nova: falta confirmar o concelho e a freguesia
-            flash(f"Conta criada com o Google. Bem-vindo, {user['name'].split()[0]}! Confirme o seu concelho.", "success")
+            label = firebase_auth.PROVIDER_NAMES.get(info.get("provider"), "Google")
+            flash(f"Conta criada com a conta {label}. Bem-vindo, {user['name'].split()[0]}! Confirme o seu concelho.", "success")
             return jsonify({"redirect": url_for("settings") + "#concelho"})
         flash(f"Sessão iniciada. Olá, {user['name']}!", "success")
         target = request.args.get("next")
         return jsonify({"redirect": target if is_safe_next(target) else home_for(user)})
+
+    # ------------------------------------------------------------ Recuperar a palavra-passe
+    def _reset_serializer():
+        from itsdangerous import URLSafeTimedSerializer
+        return URLSafeTimedSerializer(app.secret_key, salt="townly-recuperar")
+
+    def _reset_fingerprint(user):
+        import hashlib
+        return hashlib.sha256((user["password_hash"] or "").encode()).hexdigest()[:16]   # muda quando a palavra-passe muda
+
+    @app.route("/recuperar", methods=["GET", "POST"])
+    def password_forgot():
+        if g.user:
+            return redirect(home_for(g.user))
+        sent = False
+        email = ""
+        if request.method == "POST":
+            email = (request.form.get("email") or "").strip().lower()
+            db = get_db()
+            user = db.execute("SELECT * FROM users WHERE email = ? AND active = TRUE", (email,)).fetchone() if email else None
+            if user is not None and not ("banned_at" in user.keys() and user["banned_at"]):
+                token = _reset_serializer().dumps({"u": user["id"], "h": _reset_fingerprint(user)})
+                mailer.password_reset(app, user, public_url("password_reset", token=token))
+            sent = True          # a mensagem é sempre a mesma: não revela se o email tem conta
+        return render_template("password_forgot.html", sent=sent, email=email, access=request.args.get("acesso"))
+
+    @app.route("/recuperar/<token>", methods=["GET", "POST"])
+    def password_reset(token):
+        from itsdangerous import BadSignature, SignatureExpired
+        db = get_db()
+        try:
+            data = _reset_serializer().loads(token, max_age=3600)
+        except SignatureExpired:
+            flash("O link expirou (vale 1 hora). Peça um novo.", "warning")
+            return redirect(url_for("password_forgot"))
+        except BadSignature:
+            flash("Este link não é válido. Peça um novo.", "warning")
+            return redirect(url_for("password_forgot"))
+        user = db.execute("SELECT * FROM users WHERE id = ? AND active = TRUE", (data.get("u"),)).fetchone()
+        if user is None or data.get("h") != _reset_fingerprint(user):
+            flash("Este link já foi usado. Peça um novo, se precisar.", "warning")
+            return redirect(url_for("password_forgot"))
+        errors = {}
+        if request.method == "POST":
+            password = request.form.get("password", "")
+            confirm = request.form.get("confirm", "")
+            problem = sv.password_problem(password)
+            if problem:
+                errors["password"] = problem
+            elif password != confirm:
+                errors["confirm"] = "As palavras-passe não coincidem."
+            else:
+                with db:
+                    db.execute("UPDATE users SET password_hash = ?, has_password = TRUE WHERE id = ?",
+                               (hash_password(password), user["id"]))
+                flash("Palavra-passe alterada. Já pode entrar.", "success")
+                return redirect(url_for("login", acesso="cidadao" if user["role"] == "citizen" else "entidade"))
+        return render_template("password_reset.html", errors=errors, token=token, first_name=user["name"].split()[0],
+                               access="cidadao" if user["role"] == "citizen" else "entidade")
 
     @app.post("/logout")
     @login_required

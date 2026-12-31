@@ -14,12 +14,12 @@ def form(email):
             "parish": "050411", "access": "cidadao", "terms": "1"}
 
 
-def test_por_defeito_aceita_qualquer_conta_google_mas_so_pelo_google(monkeypatch, tmp_path):
+def test_por_defeito_aceita_qualquer_email_e_o_google(monkeypatch, tmp_path):
     monkeypatch.delenv("CITIZEN_EMAIL_DOMAIN", raising=False)
     monkeypatch.delenv("CITIZEN_GOOGLE_ONLY", raising=False)
     from app import create_app
     a = create_app({"TESTING": True, "DATABASE": str(tmp_path / "d.db"), "UPLOAD_FOLDER": str(tmp_path / "u")})
-    assert a.config["CITIZEN_EMAIL_DOMAIN"] == "" and a.config["CITIZEN_GOOGLE_ONLY"]
+    assert a.config["CITIZEN_EMAIL_DOMAIN"] == "" and not a.config["CITIZEN_GOOGLE_ONLY"]
 
 
 def test_registo_recusa_outros_emails(client, app):
