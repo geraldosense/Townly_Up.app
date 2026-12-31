@@ -319,3 +319,19 @@ html[data-theme="dark"]:has(.tu-auth2-body), html[data-theme="dark"] .tu-auth2-b
   .tu-auth2-corner { position: fixed; z-index: 2; }
 }
 @media (min-width: 768px) { .tu-auth2-grab { display: none; } .tu-auth2-sheet { padding-top: 28px; } }
+
+/* Botão «Início» no canto esquerdo da fotografia (o da direita alterna cidadão / entidades) */
+.tu-auth2-corner.is-left { right: auto; left: 16px; }
+@media (min-width: 768px) { .tu-auth2-corner.is-left { left: 26px; } }
+
+/* Teclado aberto no telemóvel: a fotografia encolhe para o formulário subir e não sobrar espaço vazio por baixo */
+@media (max-width: 767.98px) {
+  .tu-auth2 { min-height: 100svh; }
+  .tu-auth2.is-login .tu-auth2-scene { height: clamp(220px, 44svh, 420px); }
+  .tu-auth2.is-register .tu-auth2-scene { height: clamp(150px, 22svh, 240px); }
+  .tu-auth2-scene { transition: height .35s var(--tu-ease-out); }
+  .tu-auth2:has(.tu-auth2-sheet :is(input, select, textarea):focus) .tu-auth2-scene { height: 92px; }
+  .tu-auth2:has(.tu-auth2-sheet :is(input, select, textarea):focus) .tu-auth2-corner { top: 10px; width: 36px; height: 36px; }
+}
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) { .tu-auth2-scene { transition: none; } }
+@media (max-width: 767.98px) { .tu-auth2:has(.tu-auth2-sheet :is(input, select, textarea):focus) { min-height: 0; } }

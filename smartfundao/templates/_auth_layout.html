@@ -13,6 +13,9 @@
   <div class="tu-auth2-scene">
     <img src="{{ url_for('static', filename='img/hero-fundao-1.jpg') }}" srcset="{{ url_for('static', filename='img/hero-fundao-1-960.jpg') }} 960w, {{ url_for('static', filename='img/hero-fundao-1.jpg') }} 1920w"
          sizes="100vw" alt="A torre do relógio de Castelo Novo, no concelho do Fundão, ao pôr do sol" width="1920" height="1080" fetchpriority="high">
+    <a class="tu-auth2-corner is-left" href="{{ url_for('index') }}" aria-label="Voltar ao início" title="Início">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h4.5v-6h4v6h4.5V9"/></svg>
+    </a>
     {# Único atalho fora da folha: alternar entre cidadão e entidades (Câmara, Juntas, serviços) #}
     {% if acc == 'entidade' %}
     <a class="tu-auth2-corner" href="{{ url_for(ep if ep in ('login', 'register') else 'login') }}" aria-label="Entrar como cidadão" title="Entrar como cidadão">
