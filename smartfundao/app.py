@@ -195,7 +195,6 @@ def register_template_helpers(app):
             "category_style": cm.category_style,
             "parish_image": parish_image,
             "asset_version": ASSET_VERSION,
-            "auth_figures": _AuthFigures(),
             "contact_email": os.environ.get("CONTACT_EMAIL", "").strip(),
             "app_version": "1.0",
             # Ligações das lojas (quando a app for publicada); sem elas aparece «Brevemente».
@@ -207,17 +206,6 @@ def register_template_helpers(app):
             "pending_warning": pending_warning,
             "warning_labels": sv.WARNING_KIND_LABELS,
         }
-
-    class _AuthFigures:
-        """Números reais mostrados nas páginas de acesso (calculados só quando usados)."""
-        def __getattr__(self, name):
-            db = get_db()
-            counts = sv.status_counts(db)
-            values = {"active": sum(counts[st] for st in sv.ACTIVE_STATUSES), "resolved": counts[sv.RESOLVIDA],
-                      "people": db.execute("SELECT COUNT(*) FROM users WHERE role = 'citizen'").fetchone()[0]}
-            self.__dict__.update(values)
-            return values[name]
-
 
     def parish_image(code):
         """Imagem de fundo da freguesia: static/img/freguesias/<código>.jpg|.jpeg|.png|.webp (se existir)."""
@@ -262,36 +250,7 @@ def register_routes(app):
     # ------------------------------------------------------------ Público
     @app.get("/")
     def index():
-        db = get_db()
-        counts = sv.status_counts(db)
-        stats = {
-            "active": sum(counts[st] for st in sv.ACTIVE_STATUSES),
-            "resolved": counts[sv.RESOLVIDA],
-            "people": db.execute("SELECT COUNT(*) FROM users WHERE role = 'citizen'").fetchone()[0],
-        }
-        # Página de apresentação: números reais (nada inventado).
-        marks = ",".join("?" * len(sv.ACTIVE_STATUSES))
-        live_rows = db.execute(
-            f"""SELECT municipality, COUNT(*) FROM incidents
-                 WHERE deleted_at IS NULL AND status IN ({marks}) GROUP BY municipality ORDER BY COUNT(*) DESC""",
-            sv.ACTIVE_STATUSES).fetchall()
-        def _in(m):                                   # «no Fundão», «na Covilhã», «em Lisboa»
-            art = sv.camara_name(m).replace("Câmara Municipal ", "").split(" ")[0]
-            return {"do": "no", "da": "na", "dos": "nos", "das": "nas"}.get(art, "em") + " " + m
-        live = [(_in(r[0]), r[1]) for r in live_rows if r[1]] or [(_in("Fundão"), 0)]
-        rating = db.execute("SELECT AVG(stars), COUNT(*) FROM resolution_ratings").fetchone()
-        top = db.execute(
-            """SELECT u.name FROM points_log p JOIN users u ON u.id = p.user_id
-                WHERE u.role = 'citizen' AND u.deleted_at IS NULL AND u.active = TRUE
-                GROUP BY u.id, u.name ORDER BY SUM(p.points) DESC LIMIT 4""").fetchall()
-        initials = ["".join(w[0] for w in (r[0] or "?").split()[:2] if w).upper() for r in top]
-        landing = {
-            "live": live,
-            "rating": round(float(rating[0]), 1) if rating[1] else None,
-            "ratings": rating[1],
-            "initials": initials,
-        }
-        return render_template("index.html", stats=stats, landing=landing)
+        return render_template("index.html")
 
     # ------------------------------------------------------------ Comunidade e informação
     @app.get("/freguesias")
@@ -303,7 +262,7 @@ def register_routes(app):
 
     @app.get("/como-funciona")
     def how_it_works():
-        return render_template("pages/how.html", radius=cm.NEARBY_RADIUS_M, points=cm.POINTS)
+        return render_template("pages/how.html", radius=cm.NEARBY_RADIUS_M)
 
     @app.get("/regras")
     def rules():

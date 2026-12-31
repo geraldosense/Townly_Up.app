@@ -130,14 +130,14 @@
     <p class="tu-mn-sec">Principal</p>
     <nav class="tu-mn-list tu-mn-group" aria-label="Principal">
       {{ item('index', 'Início', 'house-door-fill', ep == 'index') }}
-      {{ item('live_map', 'Mapa interativo', 'map-fill', ep == 'live_map', cls='tu-sb-desktop') }}
+      {{ item('live_map', 'Mapa', 'map-fill', ep == 'live_map', cls='tu-sb-desktop') }}
       {% if is_staff %}
         {{ item('admin_dashboard', 'Todas as ocorrências' if g.user.role == 'admin' else 'Ocorrências da Câmara', 'grid-fill', ep.startswith('admin') and ep not in ('admin_accounts', 'admin_supervision')) }}
       {% else %}
         {{ item('citizen_dashboard', 'Minhas ocorrências', 'file-earmark-text-fill', ep in ('citizen_dashboard', 'incident_detail', 'incident_submitted'), cls='tu-sb-desktop') }}
       {% endif %}
       {% if g.user %}
-        {{ item('notifications_page', 'Notificações', 'bell-fill', ep == 'notifications_page', unread_count) }}
+        {{ item('notifications_page', 'Alertas', 'bell-fill', ep == 'notifications_page', unread_count) }}
       {% endif %}
       {{ item('ranking', 'Ranking', 'trophy-fill', ep == 'ranking') }}
     </nav>
@@ -155,7 +155,7 @@
     <nav class="tu-mn-list tu-mn-group" aria-label="Informação e ajuda">
       {{ item('how_it_works', 'Como funciona', 'question-circle-fill', ep == 'how_it_works') }}
       {{ item('rules', 'Regras', 'shield-fill-check', ep == 'rules') }}
-      {{ item('help_page', 'Ajuda e suporte', 'headset', ep == 'help_page') }}
+      {{ item('help_page', 'Ajuda', 'headset', ep == 'help_page') }}
     </nav>
 
     {# ---------- Preferências #}
@@ -187,9 +187,9 @@
       </label>
     </div>
 
-    <p class="tu-mn-sec">Definições e sessão</p>
-    <nav class="tu-mn-list tu-mn-group" aria-label="Configurações">
-      {{ item('settings', 'Configurações', 'gear-fill', ep == 'settings') }}
+    <p class="tu-mn-sec">Sessão</p>
+    <nav class="tu-mn-list tu-mn-group" aria-label="Definições">
+      {{ item('settings', 'Definições', 'gear-fill', ep == 'settings') }}
       {% if g.user %}
         <form method="post" action="{{ url_for('logout') }}" class="tu-mn-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -246,8 +246,10 @@
     <a href="{{ url_for('new_incident') }}" class="{{ 'is-active' if on }}">
       <svg {{ ico|safe }}><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span>comunicar</span></a>
   {% endif %}
-  <button type="button" aria-controls="tu-drawer" aria-expanded="false" data-drawer-open aria-label="Abrir menu">
-    <svg {{ ico|safe }}><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>menu</span></button>
+  {# Perfil na barra de baixo; o menu (três barras) fica no cabeçalho, onde estava o perfil #}
+  {% set on = ep in ('account', 'account_activity', 'settings', 'login', 'register') %}
+  <a href="{{ url_for('account') if g.user else url_for('login') }}" class="tu-tab-profile {{ 'is-active' if on }}" {{ 'aria-current=page' if on }}>
+    {% if g.user %}{{ avatar(g.user, 26) }}{% else %}<svg {{ ico|safe }}><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-3.9 3.8-6 7.5-6s6.6 2.1 7.5 6"/></svg>{% endif %}<span>perfil</span></a>
 </nav>
 
 <script>

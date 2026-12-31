@@ -64,3 +64,29 @@ def test_apple_cria_conta_de_municipe(client, app, monkeypatch):
     with app.app_context():
         row = get_db().execute("SELECT provider FROM user_identities WHERE subject = '001234.apple'").fetchone()
         assert row["provider"] == "apple"
+
+
+def test_conta_so_google_pode_apagar_sem_palavra_passe(client, app, monkeypatch):
+    monkeypatch.setenv("FIREBASE_API_KEY", "AIzaTeste")
+    user = {"localId": "g-9", "email": "so.google@gmail.com", "emailVerified": True,
+            "providerUserInfo": [{"providerId": "google.com", "rawId": "g-9", "email": "so.google@gmail.com"}]}
+    monkeypatch.setattr(firebase_auth, "lookup", lambda token, ssl_context=None: user)
+    client.get("/login")
+    assert fb_post(client).status_code == 200
+    page = client.get("/definicoes").get_data(as_text=True)
+    assert 'id="d-pass"' not in page                                 # não pede uma palavra-passe que não existe
+    assert client.post("/definicoes/apagar-conta", data={"confirm": "APAGAR"}).status_code == 302
+    with app.app_context():
+        assert get_db().execute("SELECT COUNT(*) FROM users WHERE email = 'so.google@gmail.com'").fetchone()[0] == 0
+
+
+def test_comunicar_sem_frase_usa_o_tipo_de_problema(client, app):
+    from test_flow import incident_data, login
+    login(client, "ana@teste.pt")
+    html = client.get("/incidents/new").get_data(as_text=True)
+    assert "tu-ni-quick-btn" in html and "Buraco no pavimento" in html
+    resp = client.post("/incidents/new", data=incident_data(description=""), content_type="multipart/form-data")
+    assert resp.status_code == 302
+    with app.app_context():
+        row = get_db().execute("SELECT title, description FROM incidents").fetchone()
+        assert row["description"] and len(row["description"]) >= 10

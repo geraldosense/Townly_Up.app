@@ -8,7 +8,11 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
   <div class="tu-eyebrow">{{ g.user.municipality }}{% if g.user.district %} · {{ g.user.district }}{% endif %}</div>
   <h1>Ainda não disponível no seu concelho</h1>
-  <p>O Townly Up está preparado para os 308 concelhos de Portugal, mas só pode comunicar problemas quando a Câmara Municipal de {{ g.user.municipality }} aderir. Por agora está ativo no concelho do Fundão.</p>
+  {% if (g.user.municipality or 'Fundão') == 'Fundão' %}
+  <p>A Câmara Municipal do Fundão ainda não ativou o Townly Up. Assim que ativar, pode comunicar daqui. Entretanto, veja o que já foi comunicado no mapa.</p>
+  {% else %}
+  <p>O Townly Up está preparado para os 308 concelhos de Portugal, mas só pode comunicar problemas quando a Câmara Municipal de {{ g.user.municipality }} aderir.</p>
+  {% endif %}
   <div class="d-flex gap-2 justify-content-center flex-wrap">
     <a class="btn btn-primary" href="{{ url_for('live_map') }}">Explorar o mapa</a>
     <a class="btn btn-outline-secondary" href="{{ url_for('settings') }}#concelho">Mudar o meu concelho</a>
@@ -20,7 +24,7 @@
 <div class="row justify-content-center">
   <div class="col-lg-8 col-xl-7">
     <div class="tu-page-head tu-ni-page-head mb-3">
-      <div><div class="tu-eyebrow">Comunicar em 3 passos</div><h1>O que viu?</h1></div>
+      <div><h1>O que viu?</h1></div>
       <a class="btn btn-link text-decoration-none" href="{{ url_for('live_map') }}">Cancelar</a>
     </div>
 
@@ -33,7 +37,23 @@
 
       <!-- PASSO 1: categoria e subtipo (lista simples, como nas Definições) -->
       <section class="tu-step-pane tu-ni-pane" data-step="1">
-        <header class="tu-ni-head"><h2>Que tipo de problema é?</h2></header>
+        {# Os problemas mais comuns: um toque escolhe o tipo e abre logo a câmara. #}
+        {% set quick_names = ['Buraco no pavimento', 'Candeeiro apagado', 'Lixo fora do contentor', 'Contentor cheio', 'Árvore caída ou em risco', 'Sinal vertical danificado'] %}
+        {% set quick = [] %}
+        {% for c in categories %}{% for sc in subcategories.get(c.id, []) %}{% if sc.name in quick_names %}{% set _ = quick.append((quick_names.index(sc.name), c, sc)) %}{% endif %}{% endfor %}{% endfor %}
+        {% if quick %}
+        <div class="tu-ni-quick" aria-label="Mais comuns">
+          <p class="tu-ni-quick-title">Mais comuns · um toque e fotografe</p>
+          <div class="tu-ni-quick-list">
+            {% for _i, c, sc in quick|sort(attribute='0') %}{% set st = category_style(c.name) %}
+              <button type="button" class="tu-ni-quick-btn" data-cat="{{ c.id }}" data-sub="{{ sc.id }}" style="--c: {{ st.color }}">
+                <i class="bi bi-{{ st.icon }}" aria-hidden="true"></i><span>{{ sc.name }}</span>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        <header class="tu-ni-head"><h2>Outro tipo de problema</h2></header>
         <div class="tu-ni-grid" role="radiogroup" aria-label="Tipo de problema">
           {% for c in categories %}{% set st = category_style(c.name) %}
             <div class="tu-ni-tile">
@@ -79,7 +99,7 @@
         <!-- A fotografia, com a descrição por baixo (discreta, como uma legenda) e o local na mesma ficha. -->
         <div class="tu-ni-post" id="photo-post">
           <div id="photo-preview" class="tu-photo-grid"></div>
-          <textarea class="tu-ni-caption{{ invalid(errors, 'description') }}" id="description" name="description" rows="1" maxlength="2000" aria-label="Descrição do problema" placeholder="Escreva uma frase sobre o problema…" required>{{ form.get('description', '') }}</textarea>
+          <textarea class="tu-ni-caption{{ invalid(errors, 'description') }}" id="description" name="description" rows="1" maxlength="2000" aria-label="Descrição do problema" placeholder="Uma frase sobre o problema (opcional)">{{ form.get('description', '') }}</textarea>
         <!-- Local: registado com a fotografia (GPS da fotografia ou localização do telemóvel). Numa linha; o mapa só
              abre em «Alterar» ou quando não foi possível obter o local. -->
         <div class="tu-ni-loc{{ ' is-invalid' if errors.get('location') }}" id="loc-card" data-state="{{ 'set' if form.get('latitude') else 'wait' }}">
@@ -113,7 +133,6 @@
           </div>
           <ul class="tu-ni-tips">
             <li><i class="bi bi-geo-alt" aria-hidden="true"></i>O local fica registado com a fotografia</li>
-            <li><i class="bi bi-shield-check" aria-hidden="true"></i>Sem pessoas nem matrículas</li>
             <li><i class="bi bi-images" aria-hidden="true"></i>Até {{ max_images }} fotografias</li>
           </ul>
         </div>
@@ -177,7 +196,7 @@
     <button type="button" class="tu-camera-round" id="camera-flip" aria-label="Trocar de câmara" hidden><i class="bi bi-arrow-repeat"></i></button>
   </div>
   <div class="tu-camera-msg" id="camera-msg" hidden></div>
-  <p class="tu-camera-hint">Enquadre só o problema · sem pessoas nem matrículas</p>
+  <p class="tu-camera-hint">Enquadre só o problema</p>
   <div class="tu-camera-bar">
     <div class="tu-camera-last" id="camera-last" aria-hidden="true"></div>
     <button type="button" class="tu-shutter" id="shutter" aria-label="Tirar fotografia"></button>

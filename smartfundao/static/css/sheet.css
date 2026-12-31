@@ -271,3 +271,51 @@ html[data-theme="dark"] .tu-auth2-corner { background: rgba(21, 31, 50, .85); co
   .tu-auth2.is-register .tu-auth2-lede { margin-bottom: .8rem; }
   .tu-auth2.is-register .tu-auth2-form .tu-float { margin-bottom: .5rem; }
 }
+
+/* freguesias sem ocorrências: uma linha discreta em vez de «0 em curso · 0 resolvidas» */
+.tu-parish-card-none { margin: .5rem 0 0; font-size: .82rem; color: var(--tu-faint); }
+
+/* Telemóvel: menu (três barras) no canto do cabeçalho; perfil na barra de baixo */
+@media (max-width: 991.98px) {
+  body:has(.tu-tabbar) .tu-appbar-menu { display: inline-grid; place-items: center; color: #fff; }
+  body:has(.tu-tabbar) .tu-appbar-profile { display: none; }
+}
+.tu-tabbar .tu-tab-profile .tu-avatar, .tu-tabbar .tu-tab-profile img { width: 26px; height: 26px; border-radius: 50%; font-size: .62rem; }
+.tu-tabbar .tu-tab-profile.is-active .tu-avatar, .tu-tabbar .tu-tab-profile.is-active img { box-shadow: 0 0 0 2px currentColor; }
+
+/* Comunicar: «Mais comuns» — um toque escolhe o tipo e abre a câmara */
+.tu-ni-quick { margin: 0 0 1.3rem; }
+.tu-ni-quick-title { margin: 0 0 .6rem; font-size: .85rem; font-weight: 700; color: var(--tu-muted); }
+.tu-ni-quick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.tu-ni-quick-btn { display: flex; align-items: center; gap: .6rem; min-height: 56px; padding: .55rem .75rem; border: 1.5px solid var(--tu-rule);
+  border-radius: 14px; background: var(--tu-sheet); color: var(--tu-ink); font-weight: 700; font-size: .9rem; line-height: 1.2; text-align: left;
+  box-shadow: var(--tu-shadow-1); transition: transform .15s var(--tu-ease-out), border-color .15s, background-color .15s; }
+.tu-ni-quick-btn i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 1.05rem;
+  color: #fff; background: var(--c, #0b2a5b); }
+.tu-ni-quick-btn:active { transform: scale(.97); }
+.tu-ni-quick-btn.is-on { border-color: var(--c, #0b2a5b); background: color-mix(in srgb, var(--c, #0b2a5b) 8%, var(--tu-sheet)); }
+@media (min-width: 768px) { .tu-ni-quick-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Deslocamento (scroll) das páginas de acesso, sem falhas ----------
+   Telemóvel: o fundo por trás da folha é branco como a folha e o ecrã não «salta» além do topo nem do fim,
+   por isso nunca aparece outro fundo. Computador: a fotografia fica fixa a ocupar o ecrã inteiro e só o cartão
+   se desloca por cima dela. */
+html:has(.tu-auth2-body) { overflow-x: clip; overscroll-behavior: none; background: #fff; }
+.tu-auth2-body { overflow-x: clip; overscroll-behavior: none; background: #fff; }
+html[data-theme="dark"]:has(.tu-auth2-body), html[data-theme="dark"] .tu-auth2-body { background: var(--tu-sheet); }
+.tu-auth2 { overflow-x: clip; }
+@media (max-width: 767.98px) {
+  .tu-auth2-sheet { min-height: 0; }
+  .tu-auth2-scene > img { animation-name: tu-scene-in-m; }
+  @keyframes tu-scene-in-m { from { opacity: .6; } to { opacity: 1; } }
+}
+@media (min-width: 768px) {
+  html:has(.tu-auth2-body) { background: #1d2230; }
+  .tu-auth2-body { background: transparent; }
+  .tu-auth2 { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+  .tu-auth2-scene { position: fixed; inset: 0; height: auto; z-index: 0; }
+  .tu-auth2-scene::after { background: linear-gradient(180deg, rgba(8, 20, 45, .30) 0%, rgba(8, 20, 45, .10) 40%, rgba(8, 20, 45, .35) 100%); }
+  .tu-auth2-sheet { flex: none; margin: 0 auto; z-index: 1; }
+  .tu-auth2-corner { position: fixed; z-index: 2; }
+}
+@media (min-width: 768px) { .tu-auth2-grab { display: none; } .tu-auth2-sheet { padding-top: 28px; } }

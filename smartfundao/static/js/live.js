@@ -2,7 +2,7 @@
  * Abre no concelho da conta — qualquer um dos 308 — e, se a pessoa indicou a freguesia, já focado nela.
  * Contorno do concelho destacado (resto do país esbatido), limites das freguesias (CAOP/DGT), ocorrências agrupadas
  * em círculos (cor do estado que predomina) e pinos com o ícone da categoria. À esquerda filtra-se por categoria,
- * em baixo por estado (Recebida / Em execução / Concluída). Pesquisa por rua, lugar ou número TU-…
+ * em baixo por estado (Registada / Em tratamento / Resolvida). Pesquisa por rua, lugar ou número TU-…
  */
 (function () {
   const root = document.getElementById('live');
@@ -337,7 +337,7 @@
   // ---------------------------------------------------------------- vista em lista
   const listEl = document.getElementById('gm-list');
   const listItems = document.getElementById('gm-list-items');
-  const LABEL = { recebida: 'Recebida', execucao: 'Em execução', concluida: 'Concluída' };
+  const LABEL = { recebida: 'Registada', execucao: 'Em tratamento', concluida: 'Resolvida' };
   function fmtDate(v) { try { return new Date(String(v).replace(' ', 'T') + 'Z').toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
   function renderList(items) {
     if (!listItems) return;

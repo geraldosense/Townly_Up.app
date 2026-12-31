@@ -15,13 +15,13 @@ def test_menu_lateral(client):
     login(client, "ana@teste.pt")
     html = client.get("/mapa").get_data(as_text=True)
     drawer = html[html.index('id="tu-drawer"'):html.index('</aside>', html.index('id="tu-drawer"'))]
-    for label in ("Início", "Mapa interativo", "Minhas ocorrências", "Notificações", "Ranking",
-                  "Configurações", "Como funciona", "Regras", "Ajuda e suporte", "Idioma", "Modo claro"):
+    for label in ("Início", "Mapa", "Minhas ocorrências", "Alertas", "Ranking",
+                  "Definições", "Como funciona", "Regras", "Ajuda", "Idioma", "Modo claro"):
         assert label in drawer
     for lang in ("Português", "Español", "English", "Français", "Deutsch", "中文"):
         assert lang in drawer
-    assert 'is-active' in drawer.split("Mapa interativo")[0].rsplit("<a", 1)[1]           # página atual destacada
-    assert "tu-sb-desktop" in drawer.split("Mapa interativo")[0].rsplit("<a", 1)[1]       # no telemóvel já está na barra de baixo
+    assert 'is-active' in drawer.split("<span>Mapa</span>")[0].rsplit("<a", 1)[1]           # página atual destacada
+    assert "tu-sb-desktop" in drawer.split("<span>Mapa</span>")[0].rsplit("<a", 1)[1]       # no telemóvel já está na barra de baixo
     assert "Estatísticas" not in drawer and "Comunidade" not in drawer                                                    # só para a conta principal
 
 

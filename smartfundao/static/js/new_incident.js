@@ -44,8 +44,9 @@
     if (n === 2) {
       if (!photos.files.length) { Townly.toast('Tire uma fotografia do problema (ou escolha da galeria).'); return false; }
       if (photos.files.length > MAX) { Townly.toast('Máximo de ' + MAX + ' fotografias.'); return false; }
-      if (document.getElementById('description').value.trim().length < 10) {
-        Townly.toast('Descreva o problema numa frase (pelo menos 10 caracteres).');
+      const said = document.getElementById('description').value.trim();
+      if (said && said.length < 10) {             // a frase é opcional, mas se a escrever tem de ter sentido
+        Townly.toast('Escreva pelo menos 10 caracteres, ou deixe a frase em branco.');
         caption.focus(); return false;
       }
       if (!document.getElementById('latitude').value || !document.getElementById('longitude').value) {
@@ -71,7 +72,35 @@
       setTimeout(() => document.getElementById('subcats').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
     }));
   form.querySelectorAll('input[name="subcategory_id"]').forEach(r =>
-    r.addEventListener('change', () => setTimeout(() => show(2), 220)));
+    r.addEventListener('change', () => setTimeout(() => goShoot(), 220)));
+
+  // Passo 2 com a câmara já aberta (no telemóvel), para comunicar em poucos toques.
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  function goShoot() {
+    show(2);
+    const cam = document.getElementById('open-camera');
+    if (touch && cam && !(window.TownlyPhotos && TownlyPhotos.count())) setTimeout(() => cam.click(), 250);
+  }
+
+  // «Mais comuns»: um toque escolhe a categoria e o tipo concreto.
+  form.querySelectorAll('.tu-ni-quick-btn').forEach(b => b.addEventListener('click', () => {
+    const cat = form.querySelector(`input[name="category_id"][value="${b.dataset.cat}"]`);
+    if (!cat) return;
+    cat.checked = true;
+    form.querySelectorAll('.tu-subcat-group').forEach(g => {
+      const on = g.dataset.cat === b.dataset.cat;
+      g.hidden = !on;
+      g.querySelectorAll('input').forEach(i => { i.disabled = !on; i.checked = on && i.value === b.dataset.sub; });
+    });
+    document.getElementById('subcats').hidden = false;
+    form.querySelectorAll('.tu-ni-quick-btn').forEach(x => x.classList.toggle('is-on', x === b));
+    checked = false;
+    goShoot();
+  }));
+
+  // Depois de fotografar, o botão «Enviar» fica logo à vista.
+  document.getElementById('camera-done') && document.getElementById('camera-done').addEventListener('click', () =>
+    setTimeout(() => document.getElementById('send').scrollIntoView({ behavior: 'smooth', block: 'center' }), 200));
 
   // ------------------------------------------------------------ fotografias
   // A câmara, a galeria e a pré-visualização estão em photos.js (que preenche #photos).

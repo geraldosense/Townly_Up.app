@@ -191,13 +191,15 @@
       <form method="post" action="{{ url_for('settings_delete_account') }}" class="tu-s-form" novalidate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <p>O nome, o email, a fotografia, os alertas e as freguesias que acompanha são eliminados. Não é possível recuperar a conta.</p>
+            {% if g.user.has_pw %}
             <label class="form-label" for="d-pass">Palavra-passe</label>
             <div class="tu-field-reveal">
               <input class="form-control{{ invalid(errors, 'delete_password') }}" type="password" id="d-pass" name="password" autocomplete="current-password" required>
               {{ reveal('d-pass') }}
             </div>
             {{ field_error(errors, 'delete_password') }}
-            <label class="form-label mt-3" for="d-confirm">Escreva <b>APAGAR</b></label>
+            {% endif %}
+            <label class="form-label{{ ' mt-3' if g.user.has_pw }}" for="d-confirm">Escreva <b>APAGAR</b></label>
             <input class="form-control{{ invalid(errors, 'delete_confirm') }}" id="d-confirm" name="confirm" autocomplete="off" required>
             {{ field_error(errors, 'delete_confirm') }}
             <button class="tu-s-btn is-danger" type="submit">Apagar a conta para sempre</button>

@@ -63,7 +63,7 @@ def test_mudar_de_concelho_nas_definicoes(client, app):
 def test_mapa_limitado_ao_concelho(client):
     html = client.get("/mapa").get_data(as_text=True)
     assert 'data-area="Fundão"' in html and "data-territory=" in html and 'data-active="1"' in html
-    for label in ("Recebida", "Em execução", "Concluída", "Reportar"):
+    for label in ("Registada", "Em tratamento", "Resolvida", "Reportar"):
         assert label in html
 
 

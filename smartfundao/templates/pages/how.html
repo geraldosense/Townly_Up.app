@@ -4,7 +4,6 @@
 {# Guia com imagens reais da aplicação num telemóvel (capturas do próprio Townly Up). #}
 <article class="tu-how2">
   <header class="tu-how2-intro">
-    <p class="tu-eyebrow">Como funciona</p>
     <h1>Viu um problema na rua? Comunique-o em menos de um minuto.</h1>
     <p>O Townly Up liga quem vive no concelho aos serviços que cuidam do espaço público. Abaixo está o caminho completo, com imagens da aplicação: da fotografia até ao problema resolvido.</p>
   </header>
@@ -14,7 +13,7 @@
       'Toque em «comunicar» na barra de baixo. Escolha a categoria (vias e pavimentos, iluminação, limpeza, espaços verdes…) e depois o caso concreto, por exemplo «Buraco no pavimento».',
       'A categoria decide quem recebe o pedido: um serviço técnico da Câmara ou a Junta de Freguesia.'),
     ('2-fotografia', 'Tire uma fotografia',
-      'Fotografe na hora ou escolha da galeria, até 3 imagens. Depois escreva uma frase curta a explicar o que se passa.',
+      'Fotografe na hora ou escolha da galeria, até 3 imagens. Se quiser, junte uma frase curta.',
       'As fotografias são endireitadas e reduzidas antes do envio, e a localização guardada dentro da imagem é apagada.'),
     ('3-local', 'O local fica registado',
       'O local é registado automaticamente com a fotografia e aparece num mapa pequeno. Se não estiver certo, toque no sítio do problema.',
@@ -23,7 +22,7 @@
       'Assim que envia, recebe um número (por exemplo TU-2026-0042) no ecrã e por email. É a forma mais rápida de perguntar pelo pedido.',
       'O pedido segue logo para a entidade responsável, sem ter de telefonar nem escrever a ninguém.'),
     ('5-mapa', 'Veja tudo no mapa',
-      'Cada ocorrência aparece no mapa do concelho com a cor do estado: vermelho quando foi recebida, amarelo em execução e verde quando ficou concluída.',
+      'Cada ocorrência aparece no mapa do concelho com a cor do estado: vermelho quando está registada, amarelo em tratamento e verde quando fica resolvida.',
       'Se encontrar um problema que já lá está, abra-o e carregue em «Eu também vi». O pedido ganha força sem ficar repetido.'),
     ('6-estado', 'Acompanhe até ao fim',
       'Sempre que a Câmara ou a Junta muda o estado, recebe um alerta no sino com a observação de quem está a tratar. Tudo fica registado com data.',
@@ -61,16 +60,7 @@
     </ul>
   </section>
 
-  <section class="tu-how2-block">
-    <h2>Pontos de participação</h2>
-    <p class="tu-how2-lede">Reconhecem quem ajuda a cuidar do concelho. Não valem dinheiro.</p>
-    <ul class="tu-how2-list tu-how2-pts">
-      <li><div><b>Comunicar uma ocorrência</b></div><em>+{{ points.report }}</em></li>
-      <li><div><b>A sua ocorrência foi resolvida</b></div><em>+{{ points.resolved }}</em></li>
-      <li><div><b>«Eu também vi»</b></div><em>+{{ points.confirm_seen }}</em></li>
-      <li><div><b>Indicar que já foi resolvido</b></div><em>+{{ points.confirm_fixed }}</em></li>
-    </ul>
-  </section>
+  <p class="tu-how2-note">Quem participa ganha pontos e sobe de nível: veja como no <a href="{{ url_for('ranking') }}">Ranking</a>.</p>
 
   <aside class="tu-how2-sos" role="note">
     <span class="tu-how2-sos-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>

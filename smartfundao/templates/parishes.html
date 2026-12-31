@@ -15,10 +15,12 @@
     <a class="tu-parish-card" href="{{ url_for('parish_page', code=p.code) }}">
       <div class="tu-parish-card-name">{{ p.short_name }}{% if p.code in followed %} <span class="tu-follow-tag">A seguir</span>{% endif %}</div>
       {% if p.short_name != p.name %}<div class="tu-parish-card-full">União de freguesias</div>{% endif %}
+      {% if p.active or p.resolved %}
       <dl class="tu-parish-card-figures">
-        <div><dt>{{ p.active }}</dt><dd>em curso</dd></div>
-        <div><dt>{{ p.resolved }}</dt><dd>{{ 'resolvida' if p.resolved == 1 else 'resolvidas' }}</dd></div>
+        {% if p.active %}<div><dt>{{ p.active }}</dt><dd>em curso</dd></div>{% endif %}
+        {% if p.resolved %}<div><dt>{{ p.resolved }}</dt><dd>{{ 'resolvida' if p.resolved == 1 else 'resolvidas' }}</dd></div>{% endif %}
       </dl>
+      {% else %}<p class="tu-parish-card-none">Sem ocorrências</p>{% endif %}
     </a>
   {% endfor %}
 </div>

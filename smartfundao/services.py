@@ -452,7 +452,8 @@ def delete_own_account(db, user, form, verify_fn):
         raise ValidationError({"delete": "As contas das entidades são geridas pela conta principal."})
     row = db.execute("SELECT password_hash FROM users WHERE id = ?", (user["id"],)).fetchone()
     errors = {}
-    if not verify_fn(row["password_hash"], form.get("password", "")):
+    has_password = (row["password_hash"] or "!") != "!"           # contas só com Google/Apple não têm palavra-passe
+    if has_password and not verify_fn(row["password_hash"], form.get("password", "")):   # contas Google/Apple não têm
         errors["delete_password"] = "A palavra-passe está errada."
     if form.get("confirm", "").strip().upper() != "APAGAR":
         errors["delete_confirm"] = "Escreva APAGAR para confirmar."
@@ -956,9 +957,12 @@ def create_incident(db, upload_dir, author, form, files, max_bytes):
         title = subcategory["name"] if subcategory is not None and subcategory["name"] != "Outro" else category["name"]
     if not 3 <= len(title) <= 120:
         errors["title"] = "O título deve ter entre 3 e 120 caracteres."
+    # A frase é opcional (comunicar em poucos toques): sem ela, fica o tipo de problema.
     description = form.get("description", "").strip()
+    if not description and title:
+        description = title if len(title) >= 10 else f"Problema: {title}"
     if not 10 <= len(description) <= 2000:
-        errors["description"] = "A descrição deve ter entre 10 e 2000 caracteres."
+        errors["description"] = "Escreva pelo menos 10 caracteres (ou deixe em branco)."
 
     lat = parse_coordinate(form.get("latitude"))
     lng = parse_coordinate(form.get("longitude"))
