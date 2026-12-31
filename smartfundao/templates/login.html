@@ -6,10 +6,10 @@
     {% set google_only = access != 'entidade' and config.CITIZEN_GOOGLE_ONLY %}
     {% if access == 'entidade' %}
       <h1 class="tu-auth2-title" id="auth-title">Entrar no painel municipal</h1>
-      <p class="tu-auth2-lede">Para a Câmara, as Juntas de Freguesia e os serviços técnicos.</p>
+      <p class="tu-auth2-lede">Câmara, Juntas e serviços técnicos</p>
     {% else %}
       <h1 class="tu-auth2-title" id="auth-title">Bem-vindo de volta</h1>
-      <p class="tu-auth2-lede">As suas ocorrências e os alertas da sua freguesia estão à sua espera.</p>
+      <p class="tu-auth2-lede">As suas ocorrências estão à sua espera</p>
     {% endif %}
 
     {% if error %}<div class="tu-auth-error" role="alert">{{ error }}</div>{% endif %}
@@ -38,7 +38,7 @@
     {% endif %}
 
     {% if access == 'entidade' %}
-      <p class="tu-auth2-switch">A sua entidade ainda não tem acesso? <a href="{{ url_for('register', acesso='entidade') }}">Pedir acesso</a></p>
+      <p class="tu-auth2-switch">Ainda sem acesso? <a href="{{ url_for('register', acesso='entidade') }}">Pedir acesso</a></p>
     {% else %}
       {% if google_only %}
         {% with google_primary = true %}{% include "_google_button.html" %}{% endwith %}
@@ -56,6 +56,5 @@
       </p>
       {% endif %}
       <p class="tu-auth2-switch">Ainda não tem conta? <a href="{{ url_for('register') }}">Criar conta</a></p>
-      <p class="tu-auth2-guest"><a href="{{ url_for('live_map') }}">Entrar como convidado</a> · ver o mapa sem conta</p>
     {% endif %}
 {% endblock %}

@@ -9,28 +9,26 @@
 {% block hero %}
 {% set ep = request.endpoint %}
 {% set acc = access or 'cidadao' %}
-<div class="tu-auth2{{ ' is-entidade' if acc == 'entidade' }}">
+<div class="tu-auth2{{ ' is-entidade' if acc == 'entidade' }} is-{{ ep|replace('_', '-') }}">
   <div class="tu-auth2-scene">
     <img src="{{ url_for('static', filename='img/hero-fundao-1.jpg') }}" srcset="{{ url_for('static', filename='img/hero-fundao-1-960.jpg') }} 960w, {{ url_for('static', filename='img/hero-fundao-1.jpg') }} 1920w"
          sizes="100vw" alt="A torre do relógio de Castelo Novo, no concelho do Fundão, ao pôr do sol" width="1920" height="1080" fetchpriority="high">
-    <a class="tu-auth2-brand" href="{{ url_for('index') }}" aria-label="Townly Up · início">
-      {% include "_logo.html" %}
-      <span>Townly <b>Up</b></span>
+    {# Único atalho fora da folha: alternar entre cidadão e entidades (Câmara, Juntas, serviços) #}
+    {% if acc == 'entidade' %}
+    <a class="tu-auth2-corner" href="{{ url_for(ep if ep in ('login', 'register') else 'login') }}" aria-label="Entrar como cidadão" title="Entrar como cidadão">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>
     </a>
+    {% else %}
+    <a class="tu-auth2-corner" href="{{ url_for('login', acesso='entidade') }}" aria-label="Acesso da Câmara, Juntas e serviços" title="Acesso da Câmara, Juntas e serviços">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16M6 20.5V8l6-4 6 4v12.5"/><path d="M10 20.5v-4h4v4"/></svg>
+    </a>
+    {% endif %}
   </div>
 
   <section class="tu-auth2-sheet" aria-labelledby="auth-title">
     <span class="tu-auth2-grab" aria-hidden="true"></span>
-    {% block auth_seg scoped %}
-    {# Tipo de conta: Cidadão ou Câmara (inclui Juntas e serviços técnicos). #}
-    <div class="tu-auth2-seg" role="tablist" aria-label="Tipo de conta">
-      <a role="tab" href="{{ url_for(ep, acesso='cidadao') }}" aria-selected="{{ 'true' if acc == 'cidadao' else 'false' }}" class="{{ 'is-on' if acc == 'cidadao' }}">Cidadão</a>
-      <a role="tab" href="{{ url_for(ep, acesso='entidade') }}" aria-selected="{{ 'true' if acc == 'entidade' else 'false' }}" class="{{ 'is-on' if acc == 'entidade' }}">Câmara e entidades</a>
-    </div>
-    {% endblock %}
     {% include "_flashes.html" %}
     {% block auth_form %}{% endblock %}
-    <p class="tu-auth2-legal">Projeto académico · não é um serviço oficial da Câmara Municipal do Fundão · <a href="{{ url_for('privacy') }}">Privacidade</a></p>
   </section>
 </div>
 {% endblock %}

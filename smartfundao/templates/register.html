@@ -4,9 +4,8 @@
 {% block title %}Criar conta{% endblock %}
 {% block auth_form %}
 {% if access == 'entidade' %}
-    <h1 class="tu-auth2-title" id="auth-title">Pedir acesso para a sua entidade</h1>
-    <p class="tu-auth2-lede">As contas das Câmaras, Juntas e serviços não se criam sozinhas: envie o pedido e a Câmara (conta principal)
-      verifica a identidade e cria o acesso, que chega ao email profissional indicado.</p>
+    <h1 class="tu-auth2-title" id="auth-title">Pedir acesso</h1>
+    <p class="tu-auth2-lede">A Câmara confirma o pedido e envia o acesso por email</p>
     <form method="post" novalidate class="tu-auth2-form tu-register">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="access" value="entidade">
@@ -84,8 +83,8 @@
       });
     </script>
 {% else %}
-    <h1 class="tu-auth2-title" id="auth-title">Criar conta de cidadão</h1>
-    <p class="tu-auth2-lede">Comunique problemas no espaço público e receba os alertas da sua freguesia.</p>
+    <h1 class="tu-auth2-title" id="auth-title">Criar conta</h1>
+    <p class="tu-auth2-lede">Comunique problemas na sua rua</p>
     {% if config.CITIZEN_GOOGLE_ONLY %}
     <ol class="tu-auth-steps">
       <li><b>Continuar com o Google</b><span>Abre a janela segura do Google.</span></li>
@@ -154,10 +153,9 @@
           {{ field_error(errors, 'confirm') }}
         </div>
       </div>
-      <p class="tu-hint">Mínimo 8 caracteres, com letras e números.</p>
       <div class="form-check tu-terms">
         <input class="form-check-input{{ invalid(errors, 'terms') }}" type="checkbox" id="terms" name="terms" value="1" {{ 'checked' if form.get('terms') }}>
-        <label class="form-check-label" for="terms">Aceito as <a href="{{ url_for('rules') }}" target="_blank">regras da comunidade</a>: só problemas reais, sem fotografias de pessoas ou matrículas.</label>
+        <label class="form-check-label" for="terms">Aceito as <a href="{{ url_for('rules') }}" target="_blank">regras da comunidade</a></label>
         {{ field_error(errors, 'terms') }}
       </div>
       <button class="btn btn-primary tu-auth2-cta" type="submit">Criar conta</button>
@@ -167,7 +165,6 @@
       {% with google_compact = true %}{% include "_google_button.html" %}{% endwith %}
       {{ apple_button() }}
     </div>
-    <p class="tu-google-note">Com o Google ou a Apple não precisa de palavra-passe e aceita as <a href="{{ url_for('rules') }}">regras da comunidade</a>.</p>
     <p class="tu-auth2-switch">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
     <script type="application/json" id="territory-data">{{ territory.districts|tojson }}</script>
     <script src="{{ url_for('static', filename='js/territory.js') }}?v={{ asset_version }}"></script>

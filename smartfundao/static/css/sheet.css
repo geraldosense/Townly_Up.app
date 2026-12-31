@@ -237,3 +237,37 @@ html[data-theme="dark"] .tu-apple-btn svg { fill: #fff; }
 .tu-auth2 a.tu-auth2-cta { text-decoration: none; color: #fff; }
 .tu-auth2 .tu-auth2-social + .tu-google-note { margin-top: .8rem; }
 .tu-auth2 .tu-register .tu-field-row:has(.tu-field-reveal) { grid-template-columns: 1fr; gap: 0; }
+
+/* ---------- v3: tudo num só ecrã, como na referência ---------- */
+.tu-auth2-brand { display: none; }
+.tu-auth2-scene { height: clamp(220px, 36dvh, 380px); }
+.tu-auth2-corner { position: absolute; z-index: 2; top: max(16px, env(safe-area-inset-top)); right: 16px; display: grid; place-items: center;
+  width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, .85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: #0b2a5b; box-shadow: 0 6px 18px -10px rgba(15, 30, 60, .5); transition: transform .2s var(--tu-ease-out); }
+.tu-auth2-corner:hover { transform: scale(1.06); color: #0b2a5b; }
+.tu-auth2-corner svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="dark"] .tu-auth2-corner { background: rgba(21, 31, 50, .85); color: #fff; }
+.tu-auth2-sheet { padding: 10px 24px max(20px, env(safe-area-inset-bottom)); margin-top: -28px; }
+.tu-auth2-grab { margin-bottom: 14px; }
+.tu-auth2-title { font-size: 1.65rem; }
+.tu-auth2-lede { margin: .3rem auto 1.1rem; font-size: .93rem; }
+.tu-auth2-form .tu-float { margin-bottom: .65rem; }
+.tu-auth2 .tu-float > .form-control, .tu-auth2 .tu-float > .form-select { height: 54px !important; }
+.tu-auth2 .tu-field-ico, .tu-auth2 .tu-reveal { top: 27px; }
+.tu-auth2-row { margin: .05rem 0 .85rem; }
+.tu-auth2-cta { min-height: 52px; margin-top: 0; }
+.tu-auth2-or { margin: 1rem 0 .85rem; }
+.tu-auth2 .tu-auth2-social .tu-google-btn, .tu-auth2-sbtn { min-height: 52px; }
+.tu-auth2-switch { margin-top: 1rem; }
+.tu-auth2 .tu-terms { margin: .2rem 0 .8rem; }
+@media (min-width: 768px) {
+  .tu-auth2-scene { height: clamp(320px, 50vh, 560px); }
+  .tu-auth2-sheet { margin-top: -140px; padding: 12px 36px 28px; }
+  .tu-auth2-corner { top: 22px; right: 26px; }
+}
+@media (max-width: 767.98px) {
+  .tu-auth2.is-login .tu-auth2-scene { height: clamp(220px, 44dvh, 420px); }
+  .tu-auth2.is-register .tu-auth2-scene { height: clamp(150px, 22dvh, 240px); }
+  .tu-auth2.is-register .tu-auth2-lede { margin-bottom: .8rem; }
+  .tu-auth2.is-register .tu-auth2-form .tu-float { margin-bottom: .5rem; }
+}

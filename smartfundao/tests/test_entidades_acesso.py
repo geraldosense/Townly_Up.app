@@ -10,7 +10,7 @@ def post_login(client, email, access):
 
 def test_separadores_no_entrar(client):
     html = client.get("/login").get_data(as_text=True)
-    assert 'aria-label="Tipo de conta"' in html and ">Câmara e entidades</a>" in html and 'name="access" value="cidadao"' in html
+    assert "Acesso da Câmara, Juntas e serviços" in html and 'name="access" value="cidadao"' in html
     ent = client.get("/login?acesso=entidade").get_data(as_text=True)
     assert "Entrar no painel municipal" in ent and 'name="access" value="entidade"' in ent and "Entrar como convidado" not in ent
 
@@ -42,7 +42,7 @@ def test_converter_conta_de_cidadao(client, app):
 
 def test_entidade_pede_acesso_em_vez_de_criar_conta(client, app):
     page = client.get("/register?acesso=entidade").get_data(as_text=True)
-    assert "Pedir acesso para a sua entidade" in page and 'name="password"' not in page
+    assert "Pedir acesso" in page and "A Câmara confirma o pedido" in page and 'name="password"' not in page
     bad = client.post("/register", data={"access": "entidade", "kind": "junta"}).get_data(as_text=True)
     assert "Indique o nome da entidade" in bad
     resp = client.post("/register", data={"access": "entidade", "kind": "junta", "district": "Castelo Branco", "municipality": "Fundão",
